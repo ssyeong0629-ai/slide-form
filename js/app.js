@@ -154,7 +154,7 @@
       else if (f === 'table') h += `<label>표 (한 줄에 한 행, 칸은 | 또는 탭으로 구분)<textarea data-table rows="7">${esc((c.table || []).map(r => r.join(' | ')).join('\n'))}</textarea></label>`;
       else h += AREA.includes(f) ? `<label>${(lay.fieldLabels || {})[f] || LABEL[f]}<textarea data-path="${f}" rows="${f === 'body' ? 5 : 2}">${esc(c[f] || '')}</textarea></label>` : `<label>${(lay.fieldLabels || {})[f] || LABEL[f] || f}<input data-path="${f}" value="${esc(c[f] || '')}"></label>`;
     }
-    h += `<label>출처 (위치는 디자인 시스템 탭에서)<input data-path="source" value="${esc(c.source || '')}" placeholder="예: 통계청 2026 가계동향조사"></label>`;
+    h += `<label>출처 (위치는 테마 만들기 탭에서)<input data-path="source" value="${esc(c.source || '')}" placeholder="예: 통계청 2026 가계동향조사"></label>`;
     h += `<label>발표자 노트<textarea data-notes rows="3" placeholder="발표할 때 볼 메모 (PPTX 노트로 내보내져요)">${esc(s.notes || '')}</textarea></label>`;
     p.innerHTML = h;
     p.querySelectorAll('[data-path]').forEach(el => el.addEventListener('input', () => { snap('f:' + s.id + el.dataset.path); SF.setPath(s.content, el.dataset.path, el.value); changed(false); }));
@@ -228,7 +228,8 @@
     const usesCard = (() => { try { const R1 = res.slice(), R2 = res.slice(); R1[cur] = Object.assign({}, r, { card: 'fill', frame: 'none' }); R2[cur] = Object.assign({}, r, { card: 'line', frame: 'none' }); return JSON.stringify(SF.buildSlide(deck, cur, R1).nodes) !== JSON.stringify(SF.buildSlide(deck, cur, R2).nodes); } catch (e) { return false; } })();
     const grid = (f, opts, val, cols, title, desc) => `<div class="sec"><h3>${title}</h3>${desc ? `<p class="d">${desc}</p>` : ''}<div class="picks c${cols}">${opts.map(([k, v]) => `<button class="pick" data-pf="${f}" data-pv="${esc(k)}" aria-pressed="${String(k) === String(val)}" title="${esc(v)}"><div class="mt" data-pm="${f}:${esc(k)}"></div><span>${esc(v)}</span></button>`).join('')}</div></div>`;
     const auto = (f, name) => [['auto', '자동 · ' + name]];
-    let h = `<div class="sec"><h3>레이아웃</h3><div class="row"><b style="flex:1">${esc(lay.name)}</b><button class="sm" id="dLay">바꾸기</button></div></div>`;
+    let h = `<div class="guide"><b>장표 세부</b><p>지금 장표 한 장만 따로 바꿀 때 써요. 덱 전체 모양은 <b>테마</b>·<b>테마 만들기</b> 탭에서 바꾸는 편이 빠르고 일관돼요.</p></div>`;
+    h += `<div class="sec"><h3>레이아웃</h3><div class="row"><b style="flex:1">${esc(lay.name)}</b><button class="sm" id="dLay">바꾸기</button></div></div>`;
     h += graphicsPanel(s);
     const ts = +s.ts || 1;
     h += `<div class="sec"><h3>글자 크기</h3><p class="d">이 장표의 제목·본문 크기예요. 상자를 넘치면 자동으로 맞춰 줄어요.</p><div class="tsz">${SF.textSizes.map(([v, n]) => `<button data-ts="${v}" aria-pressed="${v === ts}" title="${n}"><i style="font-size:${Math.round(13 * v * 1.15)}px">가</i><span>${Math.round(v * 100)}%</span></button>`).join('')}</div><button class="sm ghost" id="dTsAll">이 크기를 모든 장표에 적용</button></div>`;
@@ -359,95 +360,121 @@
 
   const moodThumbCache = {};
   let imgSug = null;
+  /* ---------------- 테마: 기본 테마 · 내 테마 · 테마 정보 ---------------- */
+  let myThemes = [];
+  const saveMyThemes = () => { if (idb.db) idb.set('myThemes', myThemes); };
+  const themeModified = th => !!(th.themeSig && th.themeSig !== SF.themeSig(th));
+  const themeName = th => th.themeName || ((SF.moods[th.mood] || {}).name || '테마');
+  function saveMyTheme(name) {
+    const th = deck.theme, nm = (name || '').trim() || themeName(th);
+    const rec = SF.extractTheme(th, nm), same = myThemes.findIndex(t => t.name === rec.name);
+    if (same >= 0 && !confirm(`‘${rec.name}’ 테마가 이미 있어요. 지금 설정으로 덮어쓸까요?`)) return false;
+    if (same >= 0) { rec.id = myThemes[same].id; rec.created = myThemes[same].created; rec.updated = new Date().toISOString(); myThemes[same] = rec; } else myThemes.unshift(rec);
+    th.themeName = rec.name; th.themeSig = SF.themeSig(th);
+    saveMyThemes(); save(); buildTheme(); buildSystem();
+    toast(`‘${rec.name}’을(를) 내 테마에 저장했어요`); return true;
+  }
+  function applyTheme(rec) { snap(); SF.applyThemeRecord(deck, rec); changed(true); toast(`‘${rec.name}’ 테마를 ${deck.slides.length}장에 적용했어요`); }
+  // 기본 테마: 스타일(무드)과 용도별 스타일을 완성된 테마로 묶음. 푸터 문구는 덱 내용이라 유지
+  function builtinRec(kind, id) {
+    const t = SF.defaultTheme();
+    if (kind === 'mood') { const m = SF.moods[id]; Object.assign(t, { mood: id }); if (m.pair) { t.palette = m.pair[0]; t.fonts = m.pair[1]; } }
+    else Object.assign(t, SF.stylePresetTheme(id));
+    t.footerText = deck.theme.footerText || '';
+    return { format: 'slideform-theme', version: 1, id: kind + ':' + id, name: kind === 'mood' ? SF.moods[id].name : SF.stylePresets[id].name, theme: t, palettes: {} };
+  }
+  function specHTML(th) {
+    const sp = SF.themeSpec(th), ok = r => r >= 4.5 ? '' : ' class="low"';
+    return `<details class="spec"><summary>테마 정보 <small>색 코드 · 대비 · 서체 · 크기</small></summary>
+      <div class="specg">${sp.colors.map(([n, c]) => `<div><i style="background:${c}"></i><span>${n}</span><b>${String(c).toUpperCase()}</b></div>`).join('')}</div>
+      <table><tr><th>스타일</th><td>${esc(sp.style)} · 색 조합 ${esc(sp.palette)}</td></tr>
+      <tr><th>제목 서체</th><td>${esc(sp.fonts.head)} · 굵기 ${sp.fonts.headWeight} · 자간 ${sp.fonts.track}em</td></tr>
+      <tr><th>본문 서체</th><td>${esc(sp.fonts.body)}</td></tr>
+      <tr><th>글자 크기</th><td>기본의 ${sp.textScale}% · 정보 밀도 ${esc(sp.density)}</td></tr>
+      <tr><th>모서리</th><td>${sp.radius}</td></tr>
+      ${sp.contrast.map(([n, r]) => `<tr><th>대비 ${n}</th><td${ok(r)}>${r}:1 ${r >= 4.5 ? '· 읽기 좋음' : '· 4.5:1 미만, 작은 글자는 읽기 어려움'}</td></tr>`).join('')}</table>
+      <p class="d">PowerPoint·Keynote로 내보내도 같은 색 코드와 서체 이름을 써요. 서체가 없는 컴퓨터에서는 비슷한 서체로 바뀌어요.</p></details>`;
+  }
+  const themeCard = (key, name, sub, active) => `<button class="mood" data-th="${esc(key)}" aria-pressed="${active}"><div class="mt" data-thp="${esc(key)}"></div><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</button>`;
+  function recFor(key) { const [k, id] = key.split(':'); return k === 'my' ? myThemes.find(t => t.id === id) : builtinRec(k, id); }
   function buildTheme() {
-    const th = deck.theme, p = $('p-theme');
+    const th = deck.theme, p = $('p-theme'), pal = SF.palettes[th.palette] || {}, fp = SF.effectiveFonts(th);
+    const mod = themeModified(th), cur0 = th.themeSig && !mod ? th.themeName : null;
+    let h = `<div class="guide"><b>테마 쓰는 법</b><ol><li><b>기본 테마</b>나 <b>내 테마</b>를 누르면 ${deck.slides.length}장이 한 번에 바뀌어요.</li><li>색·서체·글자 크기를 내 방식으로 바꾸려면 <b>테마 만들기</b> 탭에서 고친 뒤 <b>내 테마로 저장</b>하세요.</li><li>장표 한 장만 다르게 할 때만 <b>장표 세부</b> 탭을 쓰세요.</li></ol></div>`;
+    h += `<div class="sec now"><h3>지금 테마</h3><div class="nowc"><div class="nows">${[pal.accent, pal.accent2, pal.accent3, (pal.light || {}).bg, (pal.dark || {}).bg].map(c => `<i style="background:${c}"></i>`).join('')}</div><div><b>${esc(themeName(th))}${mod ? ' <small class="modt">수정함</small>' : ''}</b><span>${esc(pal.name || '')} · ${esc(fp.name || '')}</span></div></div>
+      <div class="row"><input id="tName" placeholder="테마 이름" value="${esc(th.themeName || '')}" aria-label="테마 이름"><button class="accent" id="tSave">내 테마로 저장</button></div>
+      <button id="tEdit">테마 만들기에서 고치기 →</button>${specHTML(th)}</div>`;
+    h += `<div class="sec"><h3>내 테마 <small>${myThemes.length}개 · 이 브라우저에 저장</small></h3>`;
+    h += myThemes.length ? `<div class="moods">${myThemes.map(t => `<div class="myc">${themeCard('my:' + t.id, t.name, (t.updated || t.created) ? new Date(t.updated || t.created).toLocaleDateString('ko-KR') : '', cur0 === t.name)}<div class="myact"><button data-mren="${t.id}">이름</button><button data-mfile="${t.id}">파일</button><button data-mdel="${t.id}" aria-label="${esc(t.name)} 삭제">삭제</button></div></div>`).join('')}</div>` : `<p class="d">아직 없어요. 위에서 지금 테마를 저장하거나, 받은 테마 파일을 열어 보세요.</p>`;
+    h += `<div class="two"><button id="tOpen">테마 파일 열기</button><button id="tAll" ${myThemes.length ? '' : 'disabled'}>내 테마 모두 파일로</button></div><input type="file" id="tFile" accept=".json,application/json" hidden></div>`;
+    h += `<div class="sec"><h3>기본 테마 · 용도별</h3><p class="d">용도에 맞춰 스타일·정보 밀도·제목을 함께 정해 둔 테마예요.</p><div class="moods">${Object.entries(SF.stylePresets).map(([id, ps]) => themeCard('preset:' + id, ps.name, ps.use, cur0 === ps.name)).join('')}</div></div>`;
     const moods = Object.entries(SF.moods).sort((a, b) => (b[1].safe ? 1 : 0) - (a[1].safe ? 1 : 0));
-    let h = `<div class="guide"><b>테마 바꾸는 법</b><ol><li><b>스타일</b>을 하나 누르면 ${deck.slides.length}장이 한 번에 바뀌어요.</li><li>색과 서체는 바꾸고 싶을 때만 고르세요.</li><li>글자 크기·정보 밀도·제목·카드·페이지 번호 같은 세부 규칙은 <b>디자인 시스템</b> 탭에 있어요.</li></ol></div>`;
-    h += '<div class="sec"><button id="tStylePresets">용도별 스타일 보기</button></div>';
-    h += `<div class="sec"><h3><i class="stepn">1</i>스타일</h3><p class="d">초록 ‘추천’은 비즈니스 자료에 무난한 스타일이에요.</p><div class="moods">${moods.map(([k, m]) => `<button class="mood" data-mood="${k}" aria-pressed="${k === th.mood}"><div class="mt" data-mt="${k}"></div><b>${esc(m.name)}${m.safe ? '<span class="safe">추천</span>' : ''}</b><span>${esc(m.desc)}</span></button>`).join('')}</div></div>`;
-    const sw = pl => `<button class="sw" data-pal="${pl.id}" title="${esc(pl.name)}" aria-label="${esc(pl.name)}" aria-pressed="${pl.id === th.palette}"><i style="background:${pl.accent}"></i><i style="background:${pl.accent2}"></i><i style="background:${pl.dark.bg}"></i></button>`;
-    let ip = `<div class="imgpal">${imgSug ? `<img src="${imgSug.url}" alt="올린 이미지"><div class="ex">${imgSug.res.colors.slice(0, 7).map(c => `<i style="background:${c.hex};flex:${Math.max(0.6, c.share * 10)}" title="${c.hex} · ${Math.round(c.share * 100)}%"></i>`).join('')}</div>` : ''}<button id="tImgPal" class="drop"><b>${imgSug ? '다른 이미지로 다시 뽑기' : '이미지 한 장으로 색 조합 추천받기'}</b><span>로고·제품 사진·무드보드 (JPG·PNG). 이미지는 저장하지 않고 색만 뽑아요</span></button><input type="file" id="tImgFile" accept="image/*" hidden></div>`;
-    if (imgSug) {
-      ip += `<div class="picks c3">${imgSug.res.options.map((o, i) => `<button class="pick" data-ipal="${i}" title="${esc(o.why)}"><div class="mt" data-ipt="${i}"></div><span><b>${esc(o.label)}</b></span></button>`).join('')}</div><p class="d">${esc(imgSug.res.options.map(o => o.label + ': ' + o.why).join(' / '))}</p>`;
-      ip += `<div class="lbl">비슷한 기존 조합</div><div class="swatches">${imgSug.res.similar.map(id => sw(SF.palettes[id])).join('')}</div>`;
-    }
-    h += `<div class="sec"><h3><i class="stepn">2</i>색 조합 <small>선택</small></h3><p class="d">지금: ${esc((SF.palettes[th.palette] || {}).name || '')}</p>${ip}<div class="lbl">전체 색 조합</div><div class="swatches">${Object.values(SF.palettes).filter(pl => !/^preview-/.test(pl.id)).map(pl => `<button class="sw" data-pal="${pl.id}" title="${esc(pl.name)}" aria-label="${esc(pl.name)}" aria-pressed="${pl.id === th.palette}"><i style="background:${pl.accent}"></i><i style="background:${pl.accent2}"></i><i style="background:${pl.dark.bg}"></i></button>`).join('')}</div></div>`;
-    h += `<div class="sec"><h3><i class="stepn">3</i>서체 <small>선택</small></h3><div class="fonts">${Object.entries(SF.fontPairs).map(([k, f]) => `<button class="fontc" data-font="${k}" aria-pressed="${k === th.fonts}"><i style="font-family:${f.head},'Pretendard';font-weight:${f.hw};letter-spacing:${f.track}em">가나다 Aa</i><span>${esc(f.name)}</span></button>`).join('')}</div></div>`;
-    h += `<div class="sec"><h3><i class="stepn">4</i>기본 톤 <small>선택</small></h3>${chips([['light', '라이트'], ['dark', '다크']], th.baseTone || 'light', 'base')}</div>`;
+    h += `<div class="sec"><h3>기본 테마 · 스타일</h3><p class="d">초록 ‘추천’은 비즈니스 자료에 무난한 스타일이에요.</p><div class="moods">${moods.map(([k, m]) => `<button class="mood" data-th="mood:${k}" aria-pressed="${cur0 === m.name}"><div class="mt" data-thp="mood:${k}"></div><b>${esc(m.name)}${m.safe ? '<span class="safe">추천</span>' : ''}</b><span>${esc(m.desc)}</span></button>`).join('')}</div></div>`;
     h += `<div class="sec"><h3>덱 전체</h3><div class="two"><button id="tRemix" class="accent">↻ 전체 리믹스</button><button id="tRandom">랜덤 테마</button><button id="tAuto">장표 설정 모두 자동</button><button id="tPunct">문장 부호 정리</button></div></div>`;
     p.innerHTML = h;
-    const set = (k, v) => { snap(); th[k] = v; changed(true); };
-    $('tStylePresets').onclick = openStylePresets;
-    p.querySelectorAll('[data-mood]').forEach(b => b.onclick = () => { snap(); const m = SF.moods[b.dataset.mood]; th.mood = b.dataset.mood; if (m.pair) { th.palette = m.pair[0]; th.fonts = m.pair[1]; } changed(true); toast(`${m.name} 스타일로 ${deck.slides.length}장을 바꿨어요`); });
-    p.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => set('palette', b.dataset.pal));
-    $('tImgPal').onclick = () => $('tImgFile').click();
-    $('tImgFile').onchange = e => {
-      const f = e.target.files && e.target.files[0]; if (!f) return;
-      const url = URL.createObjectURL(f), im = new Image();
-      im.onload = () => {
-        const cols = SF.extractColors(im), res = SF.palettesFromColors(cols);
-        if (!res.options.length) { toast('색을 읽지 못했어요. 다른 이미지를 써 보세요'); return; }
-        const small = document.createElement('canvas'), k = 240 / Math.max(im.width, im.height); small.width = Math.round(im.width * k); small.height = Math.round(im.height * k);
-        small.getContext('2d').drawImage(im, 0, 0, small.width, small.height); URL.revokeObjectURL(url);
-        const pv = {}; res.options.forEach((o, i) => { pv['preview-' + i] = o.pal; }); SF.registerPalettes(pv);
-        imgSug = { url: small.toDataURL('image/jpeg', 0.85), res }; buildTheme(); toast('이미지에서 색 조합 3가지를 만들었어요');
-      };
-      im.onerror = () => toast('이미지를 열지 못했어요');
-      im.src = url;
-    };
-    p.querySelectorAll('[data-ipal]').forEach(b => b.onclick = () => {
-      const o = imgSug.res.options[+b.dataset.ipal], id = 'img-' + Date.now().toString(36);
-      snap();
-      const keep = {}; Object.entries(th.customPalettes || {}).forEach(([k, v]) => { if (k === th.palette || Object.keys(keep).length < 5) keep[k] = v; });
-      keep[id] = o.pal.slice(); th.customPalettes = keep; SF.registerPalettes(keep); th.palette = id;
-      changed(true); toast(`'${o.label}' 색 조합을 ${deck.slides.length}장에 적용했어요`);
+    $('tSave').onclick = () => saveMyTheme($('tName').value);
+    $('tName').onkeydown = e => { if (e.key === 'Enter') saveMyTheme(e.target.value); };
+    $('tEdit').onclick = () => setTab('system');
+    p.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { const r = recFor(b.dataset.th); if (r) applyTheme(r); });
+    p.querySelectorAll('[data-mren]').forEach(b => b.onclick = () => {
+      const t = myThemes.find(x => x.id === b.dataset.mren), nm = prompt('테마 이름', t.name);
+      if (!nm || !nm.trim()) return; const was = t.name; t.name = nm.trim().slice(0, 40);
+      if (deck.theme.themeName === was) deck.theme.themeName = t.name;
+      saveMyThemes(); save(); buildTheme(); buildSystem();
     });
-    p.querySelectorAll('[data-ipt]').forEach(box => { const t = Object.assign({}, deck.theme, { palette: 'preview-' + box.dataset.ipt }); const d = { theme: t, slides: [moodThumbCache.s || (moodThumbCache.s = SF.newSlide('stats'))] }; d.slides[0].id = 'moodprev'; mini(box, d, 0); });
-    p.querySelectorAll('[data-font]').forEach(b => b.onclick = () => set('fonts', b.dataset.font));
-    p.querySelectorAll('[data-base]').forEach(b => b.onclick = () => set('baseTone', b.dataset.base));
+    p.querySelectorAll('[data-mdel]').forEach(b => b.onclick = () => {
+      const t = myThemes.find(x => x.id === b.dataset.mdel);
+      if (!confirm(`‘${t.name}’ 테마를 지울까요? 이미 적용한 덱의 모양은 그대로예요.`)) return;
+      myThemes = myThemes.filter(x => x !== t); saveMyThemes(); buildTheme(); toast('테마를 지웠어요');
+    });
+    const fileOf = list => new Blob([JSON.stringify(list.length === 1 ? list[0] : { format: 'slideform-themes', version: 1, themes: list }, null, 2)], { type: 'application/json' });
+    p.querySelectorAll('[data-mfile]').forEach(b => b.onclick = () => { const t = myThemes.find(x => x.id === b.dataset.mfile); download(t.name.replace(/[\\/:*?"<>|]/g, '_') + '.sftheme.json', fileOf([t])); });
+    $('tAll').onclick = () => download('slideform-내테마.sftheme.json', fileOf(myThemes));
+    $('tOpen').onclick = () => $('tFile').click();
+    $('tFile').onchange = async e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      try {
+        const o = JSON.parse(await f.text()), list = (SF.isThemeRecord(o) ? [o] : Array.isArray(o) ? o : (o && o.themes) || []).filter(SF.isThemeRecord);
+        if (!list.length) { toast('Slide Form 테마 파일이 아니에요'); return; }
+        list.forEach(t => { SF.registerPalettes(t.palettes); const i = myThemes.findIndex(x => x.id === t.id); if (i >= 0) myThemes[i] = t; else myThemes.unshift(t); });
+        saveMyThemes(); buildTheme(); toast(`테마 ${list.length}개를 내 테마에 추가했어요. 눌러서 적용하세요`);
+      } catch (err) { toast('파일을 읽지 못했어요. 테마 파일(.json)인지 확인해 주세요'); }
+    };
     $('tRemix').onclick = () => { snap(); deck.slides.forEach(s => { s.mix = (s.mix || 0) + 1 + Math.floor(Math.random() * 5); }); changed(true); toast('전체 장표를 새로 조합했어요'); };
-    $('tRandom').onclick = () => { snap(); const ks = Object.keys(SF.moods), m = ks[Math.floor(Math.random() * ks.length)], pk = Object.keys(SF.palettes), fk = Object.keys(SF.fontPairs); th.mood = m; th.palette = pk[Math.floor(Math.random() * pk.length)]; th.fonts = fk[Math.floor(Math.random() * fk.length)]; changed(true); toast(`${SF.moods[m].name} · ${SF.palettes[th.palette].name}`); };
+    $('tRandom').onclick = () => { snap(); const ks = Object.keys(SF.moods), m = ks[Math.floor(Math.random() * ks.length)], pk = Object.keys(SF.palettes).filter(k => !/^preview-/.test(k)), fk = Object.keys(SF.fontPairs); th.mood = m; th.palette = pk[Math.floor(Math.random() * pk.length)]; th.fonts = fk[Math.floor(Math.random() * fk.length)]; delete th.headFont; delete th.bodyFont; changed(true); toast(`${SF.moods[m].name} · ${SF.palettes[th.palette].name}`); };
     $('tAuto').onclick = () => { snap(); deck.slides.forEach(s => { Object.assign(s, { variant: 'auto', tone: 'auto', bg: 'auto', decor: 'auto', frame: 'auto', card: 'auto' }); delete s.palette; delete s.ts; }); changed(true); };
     $('tPunct').onclick = () => { snap(); deck.slides.forEach(fixPunctSlide); changed(true); toast('모든 장표의 문장 부호를 정리했어요'); };
-    requestAnimationFrame(() => p.querySelectorAll('[data-mt]').forEach(box => {
-      const k = box.dataset.mt, m = SF.moods[k];
-      const t = Object.assign({}, deck.theme, { mood: k }); if (m.pair) { t.palette = m.pair[0]; t.fonts = m.pair[1]; }
-      const key = k + JSON.stringify(t);
-      const d = { theme: t, slides: [moodThumbCache.s || (moodThumbCache.s = SF.newSlide('stats'))] };
-      d.slides[0].id = 'moodprev';
-      if (box.dataset.k !== key) { box.dataset.k = key; mini(box, d, 0); }
-    }));
+    if (tab === 'theme') drawThemeThumbs();
+  }
+  let thTok = 0;
+  function drawThemeThumbs() {
+    const tok = ++thTok, boxes = [...$('p-theme').querySelectorAll('[data-thp]')];
+    const sl = moodThumbCache.s || (moodThumbCache.s = Object.assign(SF.newSlide('stats'), { id: 'moodprev' }));
+    let i = 0;
+    const step = () => {
+      if (tok !== thTok) return;
+      const t0 = performance.now();
+      while (i < boxes.length && performance.now() - t0 < 12) {
+        const box = boxes[i++], r = recFor(box.dataset.thp); if (!r) continue;
+        SF.registerPalettes(r.palettes);
+        const t = Object.assign(SF.defaultTheme(), r.theme), key = JSON.stringify(t);
+        if (box.dataset.k === key && box.firstElementChild) continue;
+        box.dataset.k = key; try { mini(box, { theme: t, slides: [sl] }, 0); } catch (e) { }
+      }
+      if (i < boxes.length) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   /* ---------------- 디자인 시스템 (덱 전체 규칙) ---------------- */
   const SAMPLES = {};
   const sampleSlide = (layout, extra) => SAMPLES[layout] || (SAMPLES[layout] = Object.assign(SF.newSlide(layout, extra), { id: 'sample-' + layout }));
-  function openStylePresets() {
-    const grid = $('stylePresets');
-    grid.innerHTML = Object.entries(SF.stylePresets).map(([id, preset]) => {
-      const settings = SF.stylePresetTheme(id);
-      const active = Object.entries(settings).every(([key, value]) => (deck.theme[key] || (key === 'titleStyle' ? 'plain' : undefined)) === value);
-      return `<button class="pcard" data-style-preset="${id}" aria-pressed="${active}"><div class="mt"></div><span><b>${preset.name}</b><small>${esc(preset.use)}</small></span></button>`;
-    }).join('');
-    openM('mStyles');
-    grid.querySelectorAll('button').forEach(button => {
-      const id = button.dataset.stylePreset, preset = SF.stylePresets[id];
-      const settings = SF.stylePresetTheme(id);
-      mini(button.firstElementChild, { theme: { ...SF.defaultTheme(), ...settings }, slides: [sampleSlide(preset.sample)] }, 0);
-      button.onclick = () => {
-        snap(); Object.assign(deck.theme, settings); closeM('mStyles'); changed(true);
-        $('tStylePresets').focus();
-        toast(`${preset.name} 스타일을 ${deck.slides.length}장에 적용했어요`);
-      };
-    });
-  }
-
   let sysTok = 0;
   function buildSystem() {
     const th = deck.theme, p = $('p-system'), b = th.brief || {}, sh = th.show || {}, tok = ++sysTok;
     const rec = SF.recommendBrief({ purpose: b.purpose || 'proposal', audience: b.audience || 'client', style: b.style });
     const grid = (f, opts, val, cols, title, desc) => `<div class="sec"><h3>${title}</h3>${desc ? `<p class="d">${desc}</p>` : ''}<div class="picks c${cols}">${opts.map(([k, v]) => `<button class="pick" data-tk="${f}" data-tv="${esc(k)}" aria-pressed="${String(k) === String(val)}" title="${esc(v)}"><div class="mt" data-tm="${f}:${esc(k)}"></div><span>${esc(v)}</span></button>`).join('')}</div></div>`;
-    let h = `<div class="guide"><b>디자인 시스템</b><p>덱 전체에 적용되는 규칙이에요. 하나를 바꾸면 모든 장표가 함께 바뀌고, 미리보기는 지금 보고 있는 장표로 보여 줘요.</p></div>`;
+    let h = `<div class="guide"><b>테마 만들기</b><ol><li>지금 테마에서 시작해 색·서체·글자 크기·모양 규칙을 바꿔요. 바꾸면 모든 장표가 함께 바뀌어요.</li><li>마음에 들면 맨 아래 <b>내 테마로 저장</b>을 눌러요. 테마 탭의 내 테마에 생기고 다른 덱에서도 쓸 수 있어요.</li></ol><p>지금: <b>${esc(themeName(th))}</b>${themeModified(th) ? ' · 저장하지 않은 수정 있음' : ''}</p></div>`;
     h += `<div class="sec"><h3><i class="stepn">1</i>브리프</h3><p class="d">용도와 청중을 고르면 어울리는 디자인과 문체를 추천해요.</p>
       <div class="lbl">용도</div>${chips(Object.entries(SF.briefPurposes), b.purpose || '', 'bp')}
       <div class="lbl">청중</div>${chips(Object.entries(SF.briefAudiences), b.audience || '', 'ba')}
@@ -455,21 +482,42 @@
       <p class="d">${b.style ? esc(SF.writeStyleDesc[b.style]) : '합니다체 “집중됩니다.” · 해요체 “집중돼요.” · 개조식 “집중됨”'}</p>
       <div class="rec">추천 · <b>${esc(SF.moods[rec.mood].name)}</b> 스타일 · 정보 밀도 <b>${esc(SF.densityKinds[rec.density].split(' ·')[0])}</b> · 글자 <b>${Math.round(rec.tsz * 100)}%</b> · 제목 <b>${esc(SF.titleStyles[rec.titleStyle])}</b> · 문체 <b>${esc(SF.writeStyles[rec.style])}</b><span>${esc(rec.why)}</span></div>
       <div class="row"><button class="accent" id="sRec" style="flex:1">추천대로 적용</button><button id="sStyle" ${b.style ? '' : 'disabled'}>문체만 바꾸기</button></div></div>`;
-    h += grid('density', Object.entries(SF.densityKinds), th.density || 'normal', 3, '<i class="stepn">2</i>정보 밀도', '낮음은 핵심만 크게, 높음은 설명까지 촘촘하게');
+    const pal = SF.palettes[th.palette] || SF.palettes.federation;
+    const sw = pl => `<button class="sw" data-pal="${pl.id}" title="${esc(pl.name)}" aria-label="${esc(pl.name)}" aria-pressed="${pl.id === th.palette}"><i style="background:${pl.accent}"></i><i style="background:${pl.accent2}"></i><i style="background:${pl.dark.bg}"></i></button>`;
+    let ip = `<div class="imgpal">${imgSug ? `<img src="${imgSug.url}" alt="올린 이미지"><div class="ex">${imgSug.res.colors.slice(0, 7).map(c => `<i style="background:${c.hex};flex:${Math.max(0.6, c.share * 10)}" title="${c.hex} · ${Math.round(c.share * 100)}%"></i>`).join('')}</div>` : ''}<button id="tImgPal" class="drop"><b>${imgSug ? '다른 이미지로 다시 뽑기' : '이미지 한 장으로 색 뽑기'}</b><span>로고·제품 사진·무드보드 (JPG·PNG). 이미지는 저장하지 않고 색만 뽑아요</span></button><input type="file" id="tImgFile" accept="image/*" hidden></div>`;
+    if (imgSug) {
+      ip += `<div class="picks c3">${imgSug.res.options.map((o, i) => `<button class="pick" data-ipal="${i}" title="${esc(o.why)}"><div class="mt" data-ipt="${i}"></div><span><b>${esc(o.label)}</b></span></button>`).join('')}</div><p class="d">${esc(imgSug.res.options.map(o => o.label + ': ' + o.why).join(' / '))}</p>`;
+      ip += `<div class="lbl">비슷한 기존 조합</div><div class="swatches">${imgSug.res.similar.map(id => sw(SF.palettes[id])).join('')}</div>`;
+    }
+    const CE = [['accent', '포인트', pal.accent], ['accent2', '보조', pal.accent2], ['accent3', '연한 색', pal.accent3], ['lbg', '밝은 바탕', pal.light.bg], ['link', '밝은 바탕 글자', pal.light.ink], ['dbg', '어두운 바탕', pal.dark.bg], ['dink', '어두운 바탕 글자', pal.dark.ink]];
+    const cr = (a, b2) => Math.round(SF.contrast(a, b2) * 10) / 10, crL = cr(pal.light.bg, pal.light.ink), crD = cr(pal.dark.bg, pal.dark.ink);
+    h += `<div class="sec"><h3><i class="stepn">2</i>색</h3><p class="d">지금: ${esc(pal.name)}${pal.custom ? ' (내 색)' : ''}</p>
+      <div class="lbl">색 조합에서 고르기</div><div class="swatches">${Object.values(SF.palettes).filter(pl => !/^preview-/.test(pl.id) && (!pl.custom || pl.id === th.palette)).map(sw).join('')}</div>
+      <div class="lbl">색 코드 직접 정하기 <small>바꾸면 ‘내 색’으로 저장돼요</small></div>
+      <div class="cedit">${CE.map(([k, n, v]) => `<label class="cf"><input type="color" data-ce="${k}" value="${v}" aria-label="${n} 색"><span>${n}</span><input class="hex" data-ceh="${k}" value="${String(v).toUpperCase()}" maxlength="7" spellcheck="false" aria-label="${n} 색 코드"></label>`).join('')}</div>
+      <p class="d${crL < 4.5 || crD < 4.5 ? ' warn' : ''}">글자 대비 · 밝은 바탕 ${crL}:1 · 어두운 바탕 ${crD}:1 ${crL < 4.5 || crD < 4.5 ? '— 4.5:1보다 낮아 작은 글자가 잘 안 읽혀요' : '— 둘 다 4.5:1 이상이라 읽기 좋아요'}</p>
+      <div class="lbl">이미지에서 뽑기</div>${ip}</div>`;
+    h += `<div class="sec"><h3><i class="stepn">3</i>서체</h3><div class="lbl">서체 조합</div><div class="fonts">${Object.entries(SF.fontPairs).map(([k, f]) => `<button class="fontc" data-font="${k}" aria-pressed="${k === th.fonts && !th.headFont && !th.bodyFont}"><i style="font-family:${f.head},'Pretendard';font-weight:${f.hw};letter-spacing:${f.track}em">가나다 Aa</i><span>${esc(f.name)}</span></button>`).join('')}</div>
+      <div class="lbl">제목 서체만 바꾸기</div>${chips([['', '조합 따름'], ...Object.entries(SF.headFaces).map(([k, f]) => [k, f.name])], th.headFont || '', 'hf')}
+      <div class="lbl">본문 서체만 바꾸기</div>${chips([['', '조합 따름'], ...Object.entries(SF.bodyFaces).map(([k, f]) => [k, f.name])], th.bodyFont || '', 'bf')}
+      <p class="d">지금: 제목 ${esc(SF.effectiveFonts(th).pptHead)} · 본문 ${esc(SF.effectiveFonts(th).pptBody)}</p></div>`;
+    h += `<div class="sec"><h3>기본 톤</h3>${chips([['light', '라이트'], ['dark', '다크']], th.baseTone || 'light', 'base')}</div>`;
+    h += grid('density', Object.entries(SF.densityKinds), th.density || 'normal', 3, '<i class="stepn">4</i>정보 밀도', '낮음은 핵심만 크게, 높음은 설명까지 촘촘하게');
     const tsz = +th.tsz || 1;
     h += `<div class="sec"><h3>글자 크기 <small>덱 전체</small></h3><div class="tsz">${SF.textSizes.map(([v, n]) => `<button data-dtsz="${v}" aria-pressed="${v === tsz}" title="${n}"><i style="font-size:${Math.round(13 * v * 1.15)}px">가</i><span>${Math.round(v * 100)}%</span></button>`).join('')}</div></div>`;
-    h += grid('titleStyle', Object.entries(SF.titleStyles), th.titleStyle || 'plain', 3, '<i class="stepn">3</i>제목 스타일', '제목만 바꾸고 싶을 때');
+    h += grid('titleStyle', Object.entries(SF.titleStyles), th.titleStyle || 'plain', 3, '<i class="stepn">5</i>제목 스타일', '제목만 바꾸고 싶을 때');
     h += grid('kicker', Object.entries(SF.kickerKinds), th.kicker || 'auto', 3, '라벨 스타일', '제목 위 작은 머리글');
-    h += grid('card', [['auto', '스타일 따름'], ...Object.entries(SF.cardKinds)], th.card || 'auto', 3, '<i class="stepn">4</i>카드 모양', '카드만 바꾸고 싶을 때');
+    h += grid('card', [['auto', '스타일 따름'], ...Object.entries(SF.cardKinds)], th.card || 'auto', 3, '<i class="stepn">6</i>카드 모양', '카드만 바꾸고 싶을 때');
     h += grid('radius', Object.entries(SF.radiusKinds), th.radius || 'auto', 2, '모서리', '');
     h += grid('frame', [...Object.entries(SF.frameKinds), ['mix', '스타일 따라 섞기']], th.frame || 'none', 3, '화면 틀', '기본은 틀 없음');
     const tg = (k, on, label) => `<button data-tg="${k}" aria-pressed="${on}">${label}</button>`;
-    h += `<div class="sec"><h3><i class="stepn">5</i>보이는 요소</h3><p class="d">끄면 모든 장표에서 숨겨요. 내용은 지워지지 않아요.</p><div class="chips">${tg('kicker', sh.kicker !== false, '라벨')}${tg('subtitle', sh.subtitle !== false, '부제·설명')}${tg('icons', sh.icons !== false, '아이콘')}${tg('decor', !!th.decor, '장식 도형')}${tg('footer', !!th.footer, '푸터')}${tg('rhythm', th.rhythm !== false, '리듬 변주')}</div>
+    h += `<div class="sec"><h3><i class="stepn">7</i>보이는 요소</h3><p class="d">끄면 모든 장표에서 숨겨요. 내용은 지워지지 않아요.</p><div class="chips">${tg('kicker', sh.kicker !== false, '라벨')}${tg('subtitle', sh.subtitle !== false, '부제·설명')}${tg('icons', sh.icons !== false, '아이콘')}${tg('decor', !!th.decor, '장식 도형')}${tg('footer', !!th.footer, '푸터')}${tg('rhythm', th.rhythm !== false, '리듬 변주')}</div>
       <label>푸터 문구<input id="sFootTxt" value="${esc(th.footerText || '')}" placeholder="회사명 · 프로젝트명"></label></div>`;
-    h += grid('numPos', Object.entries(SF.numPosKinds), th.numbering === false ? 'none' : (th.numPos || 'br'), 3, '<i class="stepn">6</i>페이지 번호 위치', '');
+    h += grid('numPos', Object.entries(SF.numPosKinds), th.numbering === false ? 'none' : (th.numPos || 'br'), 3, '<i class="stepn">8</i>페이지 번호 위치', '');
     h += `<div class="sec"><div class="lbl">번호 형식</div>${chips([['nn', '05'], ['total', `5 / ${deck.slides.length}`]], th.numFmt || 'nn', 'nf')}</div>`;
     h += grid('srcPos', Object.entries(SF.srcPosKinds), th.srcPos || 'bl', 3, '출처 위치', '출처는 장표마다 내용 탭에서 적어요');
-    h += `<div class="sec"><h3><i class="stepn">7</i>디자인 MD</h3><p class="d">위 규칙과 컬러·타이포·장표 목록을 문서로 정리해요. AI나 Figma로 넘길 때 함께 주세요.</p><div class="row"><button id="sMD" class="accent" style="flex:1">디자인 MD 보기</button><button id="sCode">코드 내보내기</button></div></div>`;
+    h += `<div class="sec savebox"><h3><i class="stepn">9</i>내 테마로 저장 <small>다른 덱에서도 쓸 수 있어요</small></h3><div class="row"><input id="sThemeName" placeholder="예: 우리 회사 보고서" value="${esc(th.themeName || '')}" aria-label="테마 이름"><button class="accent" id="sSave">저장</button></div></div>`;
+    h += `<div class="sec"><h3>디자인 MD</h3><p class="d">위 규칙과 컬러·타이포·장표 목록을 문서로 정리해요. AI나 Figma로 넘길 때 함께 주세요.</p><div class="row"><button id="sMD" class="accent" style="flex:1">디자인 MD 보기</button><button id="sCode">코드 내보내기</button></div></div>`;
     p.innerHTML = h;
     const setB = (k, v) => { th.brief = Object.assign({}, th.brief, { [k]: v }); save(); buildSystem(); };
     p.querySelectorAll('[data-bp]').forEach(x => x.onclick = () => setB('purpose', x.dataset.bp));
@@ -497,6 +545,52 @@
       changed(true);
     });
     $('sFootTxt').oninput = e => { snap('foot'); th.footerText = e.target.value; changed(false); };
+    $('sSave').onclick = () => saveMyTheme($('sThemeName').value);
+    $('sThemeName').onkeydown = e => { if (e.key === 'Enter') saveMyTheme(e.target.value); };
+    const set = (k, v) => { snap(); th[k] = v; changed(true); };
+    p.querySelectorAll('[data-pal]').forEach(x => x.onclick = () => set('palette', x.dataset.pal));
+    p.querySelectorAll('[data-font]').forEach(x => x.onclick = () => { snap(); th.fonts = x.dataset.font; delete th.headFont; delete th.bodyFont; changed(true); });
+    p.querySelectorAll('[data-hf]').forEach(x => x.onclick = () => { snap(); if (x.dataset.hf) th.headFont = x.dataset.hf; else delete th.headFont; changed(true); });
+    p.querySelectorAll('[data-bf]').forEach(x => x.onclick = () => { snap(); if (x.dataset.bf) th.bodyFont = x.dataset.bf; else delete th.bodyFont; changed(true); });
+    p.querySelectorAll('[data-base]').forEach(x => x.onclick = () => set('baseTone', x.dataset.base));
+    // 색 코드 직접 정하기: 기본 조합이면 복사해 ‘내 색’을 만들고, 내 색이면 그대로 고침
+    const CEI = { lbg: 1, link: 2, dbg: 3, dink: 4, accent: 5, accent2: 6, accent3: 7 };
+    const setColor = (k, v) => {
+      if (!/^#[0-9a-f]{6}$/i.test(v)) { toast('색 코드는 #과 6자리로 적어요. 예: #2F9BD6'); buildSystem(); return; }
+      snap('ce' + k);
+      const cp = SF.palettes[th.palette] || SF.palettes.federation;
+      let id = th.palette, arr = (th.customPalettes || {})[id];
+      if (!cp.custom || !arr) { id = 'my-' + Date.now().toString(36); arr = [cp.name.replace(/ \(내 색\)$/, '') + ' (내 색)', cp.light.bg, cp.light.ink, cp.dark.bg, cp.dark.ink, cp.accent, cp.accent2, cp.accent3]; }
+      arr = arr.slice(); arr[CEI[k]] = v.toUpperCase();
+      const keep = {}; Object.entries(th.customPalettes || {}).forEach(([kk, vv]) => { if (kk !== id && Object.keys(keep).length < 5) keep[kk] = vv; });
+      keep[id] = arr; th.customPalettes = keep; SF.registerPalettes(keep); th.palette = id;
+      changed(true);
+    };
+    p.querySelectorAll('[data-ce]').forEach(x => x.onchange = () => setColor(x.dataset.ce, x.value));
+    p.querySelectorAll('[data-ceh]').forEach(x => x.onchange = () => { let v = x.value.trim(); if (v && v[0] !== '#') v = '#' + v; setColor(x.dataset.ceh, v); });
+    $('tImgPal').onclick = () => $('tImgFile').click();
+    $('tImgFile').onchange = e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const url = URL.createObjectURL(f), im = new Image();
+      im.onload = () => {
+        const cols = SF.extractColors(im), r2 = SF.palettesFromColors(cols);
+        if (!r2.options.length) { toast('색을 읽지 못했어요. 다른 이미지를 써 보세요'); return; }
+        const small = document.createElement('canvas'), k = 240 / Math.max(im.width, im.height); small.width = Math.round(im.width * k); small.height = Math.round(im.height * k);
+        small.getContext('2d').drawImage(im, 0, 0, small.width, small.height); URL.revokeObjectURL(url);
+        const pv = {}; r2.options.forEach((o, i) => { pv['preview-' + i] = o.pal; }); SF.registerPalettes(pv);
+        imgSug = { url: small.toDataURL('image/jpeg', 0.85), res: r2 }; buildSystem(); toast('이미지에서 색 조합 3가지를 만들었어요');
+      };
+      im.onerror = () => toast('이미지를 열지 못했어요');
+      im.src = url;
+    };
+    p.querySelectorAll('[data-ipal]').forEach(x => x.onclick = () => {
+      const o = imgSug.res.options[+x.dataset.ipal], id = 'img-' + Date.now().toString(36);
+      snap();
+      const keep = {}; Object.entries(th.customPalettes || {}).forEach(([kk, vv]) => { if (kk === th.palette || Object.keys(keep).length < 5) keep[kk] = vv; });
+      keep[id] = o.pal.slice(); th.customPalettes = keep; SF.registerPalettes(keep); th.palette = id;
+      changed(true); toast(`‘${o.label}’ 색 조합을 ${deck.slides.length}장에 적용했어요`);
+    });
+    p.querySelectorAll('[data-ipt]').forEach(box => { const t = Object.assign({}, deck.theme, { palette: 'preview-' + box.dataset.ipt }); const d = { theme: t, slides: [moodThumbCache.s || (moodThumbCache.s = Object.assign(SF.newSlide('stats'), { id: 'moodprev' }))] }; mini(box, d, 0); });
     $('sMD').onclick = openMD;
     $('sCode').onclick = () => exportAs('code');
     if (tab === 'system') drawSystemThumbs(tok);
@@ -610,7 +704,7 @@
   new ResizeObserver(() => scaleInto(stage)).observe(stage);
 
   /* ---------------- tabs ---------------- */
-  function setTab(t) { const was = tab; tab = t; if ((was === 'design') !== (t === 'design')) drawStage(); if (t === 'design' && was !== 'design') requestAnimationFrame(() => drawDesignThumbs(designTok)); if (t === 'system' && was !== 'system') requestAnimationFrame(() => drawSystemThumbs(sysTok)); document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); ['content', 'design', 'theme', 'system'].forEach(k => $('p-' + k).hidden = k !== t); }
+  function setTab(t) { const was = tab; tab = t; if ((was === 'design') !== (t === 'design')) drawStage(); if (t === 'design' && was !== 'design') requestAnimationFrame(() => drawDesignThumbs(designTok)); if (t === 'system' && was !== 'system') requestAnimationFrame(() => drawSystemThumbs(sysTok)); if (t === 'theme' && was !== 'theme') drawThemeThumbs(); document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); ['content', 'design', 'theme', 'system'].forEach(k => $('p-' + k).hidden = k !== t); }
   document.querySelectorAll('.tabs [data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
   /* ---------------- modals ---------------- */
@@ -919,6 +1013,7 @@ hello@slideform.kr`;
   /* ---------------- boot ---------------- */
   async function boot() {
     try { const late = new Promise(z => setTimeout(() => z(null), 1500)); const saved = await Promise.race([idb.open().then(() => idb.get('current')), late]); if (saved && saved.deck && saved.deck.slides && saved.deck.slides.length) { deck = saved.deck; Object.assign(SF.assets, saved.assets || {}); cur = Math.min(saved.cur || 0, deck.slides.length - 1); deck.theme = Object.assign(SF.defaultTheme(), deck.theme); } } catch (e) { }
+    try { const mt = idb.db && await idb.get('myThemes'); if (Array.isArray(mt)) { myThemes = mt.filter(SF.isThemeRecord); myThemes.forEach(t => SF.registerPalettes(t.palettes)); } } catch (e) { }
     if (!deck) deck = SF.deckFromPreset('master');
     const hm = /^#(content|design|theme|system)(?:-(\d+))?$/.exec(location.hash);
     if (hm && hm[2]) cur = Math.min(deck.slides.length - 1, Math.max(0, +hm[2] - 1));

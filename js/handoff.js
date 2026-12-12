@@ -98,7 +98,7 @@
 
   /* ---------------- 코드 내보내기 (AI · Figma 재현용) ---------------- */
   SF.designTokens = function (deck) {
-    const th = deck.theme, pal = SF.palettes[th.palette] || {}, fp = SF.fontPairs[th.fonts] || {}, mood = SF.moods[th.mood] || {};
+    const th = deck.theme, pal = SF.palettes[th.palette] || {}, fp = SF.effectiveFonts(th), mood = SF.moods[th.mood] || {};
     const tone = t => { const c = SF.colors(th.palette, t); return { bg: c.bg, ink: c.ink, muted: c.muted, line: c.line, surface: c.surface, accent: c.hi, onAccent: c.onHi, accent2: c.a2, accent3: c.a3 }; };
     return {
       canvas: { width: W, height: H, unit: 'px', ratio: '16:9' },
@@ -318,7 +318,7 @@ ${out.join('\n')}
   };
   SF.designMD = function (deck) {
     const th = deck.theme, t = SF.designTokens(deck), cs = t.components, b = th.brief || {}, mood = SF.moods[th.mood] || {};
-    const res = SF.resolveDeck(deck), fp = SF.fontPairs[th.fonts] || {};
+    const res = SF.resolveDeck(deck), fp = SF.effectiveFonts(th);
     const row = (...a) => '| ' + a.join(' | ') + ' |';
     const roles = [['bg', '배경'], ['ink', '글자'], ['muted', '보조 글자'], ['line', '선'], ['surface', '카드 면'], ['accent', '포인트'], ['onAccent', '포인트 위 글자'], ['accent2', '보조 포인트'], ['accent3', '세 번째 포인트']];
     const L = [];

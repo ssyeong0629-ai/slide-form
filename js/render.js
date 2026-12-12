@@ -118,12 +118,12 @@
 
   SF.ctxFor = function (deck, i, res, contentOverride) {
     const s = deck.slides[i], r = res[i], th = deck.theme;
-    const fp = Object.assign({}, SF.fontPairs[s.fonts || th.fonts] || SF.fontPairs.modern);
+    const fp = SF.effectiveFonts(th, s.fonts);
     const lay = SF.layouts[s.layout] || SF.layouts.statement;
     const mood = Object.assign({}, SF.moods[th.mood] || SF.moods.minimal, r.card ? { card: r.card } : {});
     if (th.kicker && th.kicker !== 'auto') mood.kicker = th.kicker;
     if (th.radius && th.radius !== 'auto') mood.radius = { square: 0, round: 12, pill: 26 }[th.radius] ?? mood.radius;
-    if (th.titleStyle === 'serif') Object.assign(fp, { head: "'Noto Serif KR'", hw: 700, track: -0.035, upper: false, pptHead: 'Noto Serif KR' });
+    if (th.titleStyle === 'serif') Object.assign(fp, { head: "'Noto Serif KR'", hw: 700, track: -0.035, upper: false, pptHead: 'Noto Serif KR', sz: 0.94 });
     if (th.titleStyle === 'light') fp.hw = Math.min(fp.hw, 400);
     const dens = { low: 1.1, high: 0.88 }[th.density] || 1;
     const ts = (+s.ts || 1) * (+th.tsz || 1) * (mood.tsz || 1) * dens;
@@ -141,6 +141,8 @@
     try { nodes = lay.render(ctx) || []; } catch (e) { console.error('layout error', s.layout, e); nodes = []; }
     if (s.flip && lay.flip) nodes = nodes.map(n => Object.assign({}, n, { x: W - n.x - n.w }, n.t === 'line' ? { dir: n.dir === 'up' ? 'down' : 'up' } : {}));
     if (ctx.ts < 1) nodes = nodes.map(n => n.t === 'text' && !n.fit ? Object.assign({}, n, { s: n.s * ctx.ts }) : n);
+    // 키가 큰 제목 서체(명조·IBM Plex)를 따로 고른 경우 제목 글자를 조금 줄여 상자 안에 맞춤
+    if (ctx.fp.sz && ctx.fp.sz < 1) nodes = nodes.map(n => n.t === 'text' && n.f === 'head' ? Object.assign({}, n, { s: n.s * ctx.fp.sz }) : n);
     nodes = titleStyle(nodes, ctx);
     let deco = SF.decorNodes(ctx.res.decor, ctx);
     if (ctx.res.frame === 'panel') deco = deco.filter(n => n.t !== 'glow'); // glows would spill past the panel edge

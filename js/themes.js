@@ -50,17 +50,17 @@
     archivo:  { name: '스위스 그로테스크', head: "'Archivo','Pretendard'", body: "'Pretendard'", hw: 800, bw: 400, track: -0.03, pptHead: 'Pretendard', pptBody: 'Pretendard' },
     schibsted:{ name: '오피스 그로테스크', head: "'Schibsted Grotesk','Pretendard'", body: "'Pretendard'", hw: 700, bw: 400, track: -0.03, pptHead: 'Pretendard', pptBody: 'Pretendard' },
     modern:   { name: '모던 고딕', head: "'Pretendard'", body: "'Pretendard'", hw: 800, bw: 400, track: -0.04, pptHead: 'Pretendard', pptBody: 'Pretendard' },
-    editorial:{ name: '에디토리얼 명조', head: "'Noto Serif KR'", body: "'Pretendard'", hw: 700, bw: 400, track: -0.035, pptHead: 'Noto Serif KR', pptBody: 'Pretendard' },
+    editorial:{ name: '에디토리얼 명조', head: "'Noto Serif KR'", body: "'Pretendard'", hw: 700, bw: 400, track: -0.035, pptHead: 'Noto Serif KR', pptBody: 'Pretendard', sz: 0.94 },
     report:   { name: '테크 리포트', head: "'IBM Plex Sans KR'", body: "'IBM Plex Sans KR'", hw: 700, bw: 400, track: -0.03, pptHead: 'IBM Plex Sans KR', pptBody: 'IBM Plex Sans KR' },
     grotesk:  { name: '그로테스크', head: "'Space Grotesk','Pretendard'", body: "'Pretendard'", hw: 700, bw: 400, track: -0.045, pptHead: 'Space Grotesk', pptBody: 'Pretendard' },
-    luxe:     { name: '럭셔리 세리프', head: "'Playfair Display','Noto Serif KR'", body: "'Pretendard'", hw: 600, bw: 400, track: -0.02, pptHead: 'Playfair Display', pptBody: 'Pretendard' },
+    luxe:     { name: '럭셔리 세리프', head: "'Playfair Display','Noto Serif KR'", body: "'Pretendard'", hw: 600, bw: 400, track: -0.02, pptHead: 'Playfair Display', pptBody: 'Pretendard', sz: 0.95 },
     impact:   { name: '임팩트 포스터', head: "'Black Han Sans','Pretendard'", body: "'Pretendard'", hw: 400, bw: 400, track: -0.02, pptHead: 'Black Han Sans', pptBody: 'Pretendard' },
     condensed:{ name: '컨덴스드', head: "'Bebas Neue','Black Han Sans'", body: "'Pretendard'", hw: 400, bw: 400, track: 0.01, upper: true, pptHead: 'Bebas Neue', pptBody: 'Pretendard' },
-    soft:     { name: '부드러운 명조', head: "'Gowun Batang'", body: "'Gowun Dodum'", hw: 700, bw: 400, track: -0.03, pptHead: 'Gowun Batang', pptBody: 'Gowun Dodum' },
-    classic:  { name: '클래식 명조', head: "'Hahmlet'", body: "'Pretendard'", hw: 700, bw: 400, track: -0.04, pptHead: 'Hahmlet', pptBody: 'Pretendard' },
+    soft:     { name: '부드러운 명조', head: "'Gowun Batang'", body: "'Gowun Dodum'", hw: 700, bw: 400, track: -0.03, pptHead: 'Gowun Batang', pptBody: 'Gowun Dodum', sz: 0.94 },
+    classic:  { name: '클래식 명조', head: "'Hahmlet'", body: "'Pretendard'", hw: 700, bw: 400, track: -0.04, pptHead: 'Hahmlet', pptBody: 'Pretendard', sz: 0.94 },
     playful:  { name: '플레이풀', head: "'Jua'", body: "'Gowun Dodum'", hw: 400, bw: 400, track: -0.01, pptHead: 'Jua', pptBody: 'Gowun Dodum' },
     poster:   { name: '두께감 고딕', head: "'Do Hyeon'", body: "'Pretendard'", hw: 400, bw: 400, track: -0.01, pptHead: 'Do Hyeon', pptBody: 'Pretendard' },
-    serifLight:{ name: '가는 명조', head: "'Noto Serif KR'", body: "'Pretendard'", hw: 400, bw: 400, track: -0.03, pptHead: 'Noto Serif KR', pptBody: 'Pretendard' },
+    serifLight:{ name: '가는 명조', head: "'Noto Serif KR'", body: "'Pretendard'", hw: 400, bw: 400, track: -0.03, pptHead: 'Noto Serif KR', pptBody: 'Pretendard', sz: 0.94 },
     light:    { name: '고딕 라이트', head: "'Pretendard'", body: "'Pretendard'", hw: 300, bw: 400, track: -0.05, pptHead: 'Pretendard Light', pptBody: 'Pretendard' }
   };
 
@@ -200,5 +200,83 @@
 
   SF.defaultTheme = function () {
     return { mood: 'report', palette: 'federation', fonts: 'outfit', decor: 1, footer: true, footerText: '', density: 'normal', numbering: true, rhythm: true };
+  };
+
+  /* ---------------- 테마: 서체 따로 고르기 · 내 테마 추출 · 테마 정보 ---------------- */
+  // 제목·본문 서체를 따로 고를 때 쓰는 목록 (모두 웹에서 불러오는 무료 서체)
+  SF.headFaces = {
+    pretendard: { name: '프리텐다드', css: "'Pretendard'", ppt: 'Pretendard', hw: 800, track: -0.04 },
+    outfit: { name: 'Outfit + 프리텐다드', css: "'Outfit','Pretendard'", ppt: 'Pretendard', hw: 700, track: -0.03 },
+    archivo: { name: 'Archivo + 프리텐다드', css: "'Archivo','Pretendard'", ppt: 'Pretendard', hw: 800, track: -0.03 },
+    plex: { name: 'IBM Plex Sans KR', css: "'IBM Plex Sans KR'", ppt: 'IBM Plex Sans KR', hw: 700, track: -0.03, sz: 0.92 },
+    notoSerif: { name: '노토 세리프', css: "'Noto Serif KR'", ppt: 'Noto Serif KR', hw: 700, track: -0.035, sz: 0.94 },
+    hahmlet: { name: '함렛', css: "'Hahmlet'", ppt: 'Hahmlet', hw: 700, track: -0.04, sz: 0.94 },
+    gowunBatang: { name: '고운바탕', css: "'Gowun Batang'", ppt: 'Gowun Batang', hw: 700, track: -0.03, sz: 0.94 },
+    blackHan: { name: '검은고딕', css: "'Black Han Sans','Pretendard'", ppt: 'Black Han Sans', hw: 400, track: -0.02 },
+    doHyeon: { name: '도현', css: "'Do Hyeon'", ppt: 'Do Hyeon', hw: 400, track: -0.01 },
+    jua: { name: '주아', css: "'Jua'", ppt: 'Jua', hw: 400, track: -0.01 }
+  };
+  SF.bodyFaces = {
+    pretendard: { name: '프리텐다드', css: "'Pretendard'", ppt: 'Pretendard' },
+    plex: { name: 'IBM Plex Sans KR', css: "'IBM Plex Sans KR'", ppt: 'IBM Plex Sans KR' },
+    gowunDodum: { name: '고운돋움', css: "'Gowun Dodum'", ppt: 'Gowun Dodum' },
+    notoSerif: { name: '노토 세리프', css: "'Noto Serif KR'", ppt: 'Noto Serif KR' }
+  };
+  // 서체 조합 + (있으면) 제목·본문 서체 지정을 합친 실제 서체
+  SF.effectiveFonts = function (th, slideFonts) {
+    const fp = Object.assign({}, SF.fontPairs[slideFonts || th.fonts] || SF.fontPairs.modern);
+    const h = th.headFont && SF.headFaces[th.headFont], b = th.bodyFont && SF.bodyFaces[th.bodyFont];
+    if (h) Object.assign(fp, { head: h.css, pptHead: h.ppt, hw: h.hw, track: h.track, upper: false, sz: h.sz || 1 });
+    if (b) Object.assign(fp, { body: b.css, pptBody: b.ppt });
+    if (h || b) fp.name = (h ? h.name : fp.pptHead) + ' · ' + (b ? b.name : fp.pptBody);
+    return fp;
+  };
+
+  // 내 테마로 저장되는 덱 전체 규칙 (내용·장표별 설정은 제외)
+  SF.themeKeys = ['mood', 'palette', 'fonts', 'headFont', 'bodyFont', 'baseTone', 'density', 'tsz', 'titleStyle', 'kicker', 'card', 'radius', 'frame', 'show', 'decor', 'footer', 'footerText', 'rhythm', 'numbering', 'numPos', 'numFmt', 'srcPos'];
+  SF.extractTheme = function (th, name) {
+    const t = {};
+    SF.themeKeys.forEach(k => { if (th[k] !== undefined) t[k] = JSON.parse(JSON.stringify(th[k])); });
+    const pal = SF.palettes[th.palette], palettes = {};
+    if (pal && pal.custom) palettes[pal.id] = [pal.name, pal.light.bg, pal.light.ink, pal.dark.bg, pal.dark.ink, pal.accent, pal.accent2, pal.accent3];
+    return { format: 'slideform-theme', version: 1, id: 'th-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: (name || '내 테마').trim().slice(0, 40), created: new Date().toISOString(), theme: t, palettes };
+  };
+  SF.isThemeRecord = o => !!(o && o.format === 'slideform-theme' && o.theme && typeof o.theme === 'object');
+  // 저장한 테마를 덱에 적용: 테마 규칙만 바꾸고 내용·장표별 설정·브리프는 그대로 둠
+  SF.applyThemeRecord = function (deck, rec) {
+    const th = deck.theme;
+    SF.themeKeys.forEach(k => { delete th[k]; });
+    Object.assign(th, SF.defaultTheme(), JSON.parse(JSON.stringify(rec.theme)));
+    if (!SF.moods[th.mood]) th.mood = 'report';
+    if (!SF.fontPairs[th.fonts]) th.fonts = 'outfit';
+    if (rec.palettes && Object.keys(rec.palettes).length) {
+      th.customPalettes = Object.assign({}, th.customPalettes, rec.palettes);
+      SF.registerPalettes(rec.palettes);
+    }
+    if (!SF.palettes[th.palette]) th.palette = 'federation';
+    th.themeName = rec.name; th.themeSig = SF.themeSig(th);
+  };
+  SF.themeSig = th => JSON.stringify(SF.themeKeys.map(k => th[k] === undefined ? null : th[k]));
+
+  // 테마 정보: 실제로 쓰이는 값(색 코드·대비·서체·크기 규칙)을 한 번에 보여 줌
+  SF.themeSpec = function (th) {
+    const fp = SF.effectiveFonts(th), mood = SF.moods[th.mood] || {}, pal = SF.palettes[th.palette] || {};
+    const tone = t => SF.colors(th.palette, t);
+    const L = tone('light'), D = tone('dark');
+    const ratio = (a, b) => Math.round(SF.contrast(a, b) * 10) / 10;
+    const radius = th.radius && th.radius !== 'auto' ? ({ square: 0, round: 12, pill: 26 }[th.radius]) : mood.radius;
+    return {
+      style: mood.name || th.mood, palette: pal.name || th.palette,
+      colors: [
+        ['밝은 바탕', L.bg], ['밝은 바탕 글자', L.ink], ['어두운 바탕', D.bg], ['어두운 바탕 글자', D.ink],
+        ['포인트', pal.accent], ['보조', pal.accent2], ['연한 색', pal.accent3]
+      ],
+      contrast: [
+        ['밝은 바탕 · 글자', ratio(L.bg, L.ink)], ['어두운 바탕 · 글자', ratio(D.bg, D.ink)], ['밝은 바탕 · 포인트', ratio(L.bg, pal.accent || L.hi)]
+      ],
+      fonts: { head: fp.pptHead, headWeight: fp.hw, body: fp.pptBody, track: fp.track },
+      textScale: Math.round((+th.tsz || 1) * 100), density: SF.densityKinds ? (SF.densityKinds[th.density || 'normal'] || '').split(' ·')[0] : th.density,
+      radius: radius == null ? '-' : radius + 'px'
+    };
   };
 })();

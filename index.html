@@ -38,7 +38,7 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
 .sf-chart svg{display:block}
 .sf-table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 </style>
-<link rel="stylesheet" href="css/app.css?v=202612122317">
+<link rel="stylesheet" href="css/app.css?v=202612130056">
 </head>
 <body>
 <noscript><p style="padding:24px;font:16px/1.6 sans-serif">Slide Form은 자바스크립트가 켜져 있어야 동작합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</p></noscript>
@@ -106,9 +106,9 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
   <aside class="insp" aria-label="편집 패널">
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="content" aria-selected="true">내용</button>
-      <button role="tab" data-tab="design" aria-selected="false">장표 디자인</button>
       <button role="tab" data-tab="theme" aria-selected="false">테마</button>
-      <button role="tab" data-tab="system" aria-selected="false">디자인 시스템</button>
+      <button role="tab" data-tab="system" aria-selected="false">테마 만들기</button>
+      <button role="tab" data-tab="design" aria-selected="false" title="이 장표 한 장만 따로 바꿀 때">장표 세부</button>
     </div>
     <div class="panel" id="p-content"></div>
     <div class="panel" id="p-design" hidden></div>
@@ -140,13 +140,6 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
   </div>
 </div>
 
-<div class="modal" id="mStyles" hidden role="dialog" aria-modal="true" aria-labelledby="mStylesT">
-  <div class="mbox wide">
-    <div class="mh"><h2 id="mStylesT">용도별 스타일</h2><button class="ghost icon" data-close aria-label="닫기">✕</button></div>
-    <p class="mdesc">스타일, 정보 밀도, 제목 서식을 덱 전체에 한 번에 적용합니다.</p>
-    <div class="presetgrid" id="stylePresets"></div>
-  </div>
-</div>
 
 <div class="modal" id="mReview" hidden role="dialog" aria-modal="true" aria-labelledby="mReviewT">
   <div class="mbox review-box">
@@ -173,18 +166,18 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="print" aria-hidden="true"></div>
 
-<script src="js/core.js?v=202612122317"></script>
-<script src="js/themes.js?v=202612122317"></script>
-<script src="js/bg.js?v=202612122317"></script>
-<script src="js/icons.js?v=202612122317"></script>
-<script src="js/layouts.js?v=202612122317"></script>
-<script src="js/kit.js?v=202612122317"></script>
-<script src="js/library.js?v=202612122317"></script>
-<script src="js/render.js?v=202612122317"></script>
-<script src="js/presets.js?v=202612122317"></script>
-<script src="js/export.js?v=202612122317"></script>
-<script src="js/handoff.js?v=202612122317"></script>
-<script src="vendor/pptxgen.bundle.js?v=202612122317"></script>
-<script src="js/app.js?v=202612122317"></script>
+<script src="js/core.js?v=202612130056"></script>
+<script src="js/themes.js?v=202612130056"></script>
+<script src="js/bg.js?v=202612130056"></script>
+<script src="js/icons.js?v=202612130056"></script>
+<script src="js/layouts.js?v=202612130056"></script>
+<script src="js/kit.js?v=202612130056"></script>
+<script src="js/library.js?v=202612130056"></script>
+<script src="js/render.js?v=202612130056"></script>
+<script src="js/presets.js?v=202612130056"></script>
+<script src="js/export.js?v=202612130056"></script>
+<script src="js/handoff.js?v=202612130056"></script>
+<script src="vendor/pptxgen.bundle.js?v=202612130056"></script>
+<script src="js/app.js?v=202612130056"></script>
 </body>
 </html>
