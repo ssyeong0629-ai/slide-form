@@ -245,3 +245,7 @@ p.d.warn{color:#B42318;font-weight:600}
 /* 전체 총괄 */
 .pop button.feat{background:var(--sel);border-radius:8px}
 .pop button.feat b{color:var(--acc)}
+/* 새로 만들기 */
+.ntnow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0 14px}
+.ntnow p{margin:0;font-size:13px;color:var(--mut);flex:1 1 320px}.ntnow p b{color:var(--ink)}
+.pcard b small{font-size:11px;font-weight:700;color:#fff;background:#176971;border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:2px}

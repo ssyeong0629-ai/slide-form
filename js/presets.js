@@ -125,7 +125,7 @@
       ['bigNumber', { variant: 1, tone: 'light', bg: 'solid', kicker: '파일럿 성공 기준', stat: '70%', title: '도움 없는 예약 완료율 목표', body: '사전 관찰에서는 18명 중 8명(44%)이 완료했습니다. 같은 과제로 확인하고 실제 인원과 분모를 함께 보고합니다.' }],
       ['closing', { variant: '중심 결정 요청', tone: 'dark', bg: 'solid', kicker: '결정 요청', title: '한 시설에서\n2주간 먼저 운영해 볼까요?', items: [], body: '운영 담당자 1명을 지정하고, 종료 후 예약 완료율과 문의 기록을 함께 검토합니다.' }]
     ] },
-    master: { name: '마스터 템플릿 40', desc: '18개 그룹을 담은 기본 템플릿 · 필요한 장만 골라 쓰기', mood: 'report', palette: 'federation', fonts: 'outfit', slides: [
+    master: { name: '기본 예시 40장', desc: '자주 쓰는 구성을 예시 내용과 함께 · 필요한 장만 골라 쓰기', mood: 'report', palette: 'federation', fonts: 'outfit', slides: [
       ['cover', { kicker: '프로젝트 제안', title: '브랜드 경험을 다시 설계하는 새로운 방법', subtitle: '고객 여정 전반을 연결하는 통합 디자인 전략', meta: '2026. 12  ·  전략기획팀' }],
       ['agenda'],
       ['section', { number: '01', kicker: 'Part 01', title: '현황과 핵심 메시지', body: '지금 무엇이 문제이고 왜 바꿔야 하는가' }],

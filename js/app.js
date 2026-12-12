@@ -844,30 +844,39 @@
 
 ## 감사합니다
 hello@slideform.kr`;
+  function isUntouchedMaster(d) {
+    if (d.overview || d.picked) return false;
+    const strip = x => JSON.stringify(x.slides.map(s => { const o = Object.assign({}, s); delete o.id; return o; }));
+    const m = SF.deckFromPreset('master');
+    return d.slides.length === m.slides.length && d.title === m.title && strip(d) === strip(m);
+  }
   function openNew() {
+    $('ntNow').innerHTML = `지금 덱 <b>${esc(deck.title || '이름 없음')}</b> · ${deck.slides.length}장은 새로 시작하면 바뀌어요. 실행 취소(⌘Z)로 돌아갈 수 있고, 오래 보관하려면 먼저 저장해 두세요.`;
     const g = $('ntPreset'); g.innerHTML = '';
     const cells = [];
     for (const [k, p] of Object.entries(SF.presets)) {
       const b = document.createElement('button'); b.className = 'pcard';
-      if (k === 'decision') b.classList.add('pcard-featured');
+
       const details = k === 'decision' ? `<small>질문·조사 → 근거·해석 → 파일럿·승인</small>` : '';
       b.innerHTML = `<div class="mt"></div><b>${esc(p.name)}</b><span>${esc(p.desc)} · ${p.slides.length}장</span>${details}`;
-      b.onclick = () => { snap(); deck = SF.deckFromPreset(k); cur = 0; closeM('mNew'); full(); toast(`${p.name} 덱을 만들었어요`); };
+      b.onclick = () => { snap(); deck = SF.deckFromPreset(k); deck.picked = true; cur = 0; closeM('mNew'); full(); toast(`${p.name} 덱을 만들었어요`); };
       g.append(b); cells.push([b.firstElementChild, k]);
     }
-    { const b = document.createElement('button'); b.className = 'pcard'; b.innerHTML = `<div class="mt"></div><b>전체 장표 총괄</b><span>모든 레이아웃·구성을 지금 테마로 · ${Object.values(SF.layouts).reduce((n, l) => n + l.variants.length, 0)}가지</span>`; b.onclick = openOverview; g.append(b); const d = SF.overviewDeck(deck.theme); d.slides = d.slides.slice(0, 1); requestAnimationFrame(() => mini(b.firstElementChild, d, 0)); }
+    { const b = document.createElement('button'); b.className = 'pcard pcard-featured'; b.innerHTML = `<div class="mt"></div><b>전체 장표 총괄 <small>추천</small></b><span>모든 레이아웃·구성을 지금 테마로 · ${Object.values(SF.layouts).reduce((n, l) => n + l.variants.length, 0)}가지</span>`; b.onclick = () => openOverview(true); g.prepend(b); const d = SF.overviewDeck(deck.theme); d.slides = d.slides.slice(0, 1); requestAnimationFrame(() => mini(b.firstElementChild, d, 0)); }
     $('outlineIn').value = $('outlineIn').value || OUTLINE_EX;
     $('outlineMood').innerHTML = Object.entries(SF.moods).map(([k, m]) => `<option value="${k}" ${k === deck.theme.mood ? 'selected' : ''}>${esc(m.name)} 스타일</option>`).join('');
     openM('mNew');
     requestAnimationFrame(() => cells.forEach(([box, k]) => { const d = SF.deckFromPreset(k); d.slides = d.slides.slice(0, 1); mini(box, d, 0); }));
   }
-  function openOverview() {
-    if (!deck.overview && !confirm('지금 덱 대신 전체 총괄 덱을 열어요.\n지금 덱은 실행 취소(⌘Z)로 돌아갈 수 있어요. 오래 보관하려면 먼저 내보내기 → 편집본 저장을 해 두세요.')) return;
+  function openOverview(asked) {
+    if (!asked && !deck.overview && !confirm('지금 덱 대신 전체 총괄 덱을 열어요.\n지금 덱은 실행 취소(⌘Z)로 돌아갈 수 있어요. 오래 보관하려면 먼저 내보내기 → 편집본 저장을 해 두세요.')) return;
     snap(); const keepTitle = deck.overview ? null : deck.title;
     deck = SF.overviewDeck(deck.theme); cur = 0; closeM('mNew'); full();
     toast(`총괄 ${deck.slides.length}장을 열었어요${keepTitle ? ' · 원래 덱은 실행 취소(⌘Z)로 돌아가요' : ''}`);
   }
   $('btnNew').onclick = openNew;
+  $('ntSave').onclick = () => exportAs('json');
+  $('ntOpen').onclick = () => { closeM('mNew'); exportAs('open'); };
   document.querySelectorAll('[data-nt]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-nt]').forEach(x => x.setAttribute('aria-selected', x === b)); $('ntPreset').hidden = b.dataset.nt !== 'preset'; $('ntOutline').hidden = b.dataset.nt !== 'outline'; });
   $('btnOutline').onclick = () => {
     const slides = SF.parseOutline($('outlineIn').value);
@@ -1070,7 +1079,9 @@ hello@slideform.kr`;
   async function boot() {
     try { const late = new Promise(z => setTimeout(() => z(null), 1500)); const saved = await Promise.race([idb.open().then(() => idb.get('current')), late]); if (saved && saved.deck && saved.deck.slides && saved.deck.slides.length) { deck = saved.deck; Object.assign(SF.assets, saved.assets || {}); cur = Math.min(saved.cur || 0, deck.slides.length - 1); deck.theme = Object.assign(SF.defaultTheme(), deck.theme); } } catch (e) { }
     try { const mt = idb.db && await idb.get('myThemes'); if (Array.isArray(mt)) { myThemes = mt.filter(SF.isThemeRecord); myThemes.forEach(t => SF.registerPalettes(t.palettes)); } } catch (e) { }
-    if (!deck) deck = SF.deckFromPreset('master');
+    // 처음 열 때는 전체 총괄. 손대지 않은 옛 기본 예시(마스터 40장)도 총괄로 바꿈(테마는 유지)
+    if (!deck) deck = SF.overviewDeck(SF.deckFromPreset('master').theme);
+    else if (isUntouchedMaster(deck)) { deck = SF.overviewDeck(deck.theme); cur = 0; }
     const hm = /^#(content|design|theme|system)(?:-(\d+))?$/.exec(location.hash);
     if (hm && hm[2]) cur = Math.min(deck.slides.length - 1, Math.max(0, +hm[2] - 1));
     full();
