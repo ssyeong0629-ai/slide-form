@@ -348,3 +348,65 @@ ${out.join('\n')}
     try { const o = JSON.parse(m[1]); return o && o.theme ? o.theme : null; } catch (e) { return null; }
   };
 })();
+
+/* ---------------- 전체 총괄: 모든 레이아웃·구성을 지금 테마로 한 덱에, 그리고 한 번에 내보내기 ---------------- */
+(function () {
+  const SF = window.SF;
+  SF.overviewDeck = function (theme) {
+    const lays = Object.values(SF.layouts), groups = SF.layoutGroups.slice();
+    lays.forEach(l => { const g = l.group || '기타'; if (!groups.includes(g)) groups.push(g); });
+    const total = lays.reduce((n, l) => n + l.variants.length, 0);
+    const slides = [SF.newSlide('cover', { kicker: 'Slide Form', title: '전체 장표 총괄', subtitle: `레이아웃 ${lays.length}개 · 구성 ${total}가지를 지금 테마로`, meta: (theme.themeName || (SF.moods[theme.mood] || {}).name || '') + ' 테마' })];
+    let gi = 0;
+    for (const g of groups) {
+      const ls = lays.filter(l => (l.group || '기타') === g);
+      if (!ls.length) continue;
+      gi++;
+      slides.push(SF.newSlide('section', { number: SF.pad2(gi), kicker: 'Group ' + SF.pad2(gi), title: g, body: `${ls.map(l => l.name).join(' · ')} — 구성 ${ls.reduce((n, l) => n + l.variants.length, 0)}가지` }));
+      for (const l of ls) l.variants.forEach((v, i) => { const s = SF.newSlide(l.id); s.variant = i; s.note = `${g} › ${l.name} › ${v}`; slides.push(s); });
+    }
+    return { version: 2, title: '전체 장표 총괄', theme: JSON.parse(JSON.stringify(theme)), slides, overview: true };
+  };
+  SF.exportOverview = async function (deck, slideCSS, onProgress) {
+    const z = new window.JSZip(), res = SF.resolveDeck(deck), n = deck.slides.length, steps = n * 2 + 2;
+    let k = 0; const tick = () => onProgress && onProgress(++k, steps);
+    const ppt = await SF.exportPPTX(Object.assign({}, deck, { _blob: true }), (i, m) => onProgress && onProgress(Math.round(i / m), steps)); z.file('전체-총괄.pptx', ppt, { base64: true }); tick();
+    for (let i = 0; i < n; i++) {
+      const nm = SF.pad2(i + 1).padStart(3, '0');
+      z.file(`svg/${nm}.svg`, await SF.slideSVG(deck, i, res)); tick();
+      z.file(`png/${nm}.png`, await new Promise(r => SF.slideCanvas(deck, i, res, 1.5).then(cv => cv.toBlob(r, 'image/png')))); tick();
+    }
+    z.file('웹-발표.html', SF.exportHTML(deck, slideCSS));
+    z.file('design.md', SF.designMD(deck));
+    const rec = SF.extractTheme(deck.theme, deck.theme.themeName || '총괄 테마');
+    z.file('theme.sftheme.json', JSON.stringify(rec, null, 2));
+    const spec = SF.themeSpec(deck.theme);
+    const rows = deck.slides.map((s, i) => `| ${i + 1} | ${(s.note || (SF.layouts[s.layout] || {}).name || s.layout).replace(/\|/g, '/')} | ${res[i].tone} | ${res[i].bg} |`).join('\n');
+    z.file('README.md', `# 전체 장표 총괄
+
+모든 레이아웃과 구성을 지금 테마로 한 덱에 모은 묶음이에요. 장 수: ${n}
+
+## 들어 있는 것
+| 파일 | 내용 |
+| --- | --- |
+| 전체-총괄.pptx | PowerPoint·Keynote에서 글자·도형·표·차트를 그대로 편집 |
+| 웹-발표.html | 브라우저에서 바로 넘겨 보기 (F 키 전체 화면) |
+| png/NNN.png | 1920×1080 이미지 |
+| svg/NNN.svg | Figma·캔바·일러스트레이터용 벡터 |
+| design.md | 컬러·타이포·구성 요소 규칙서 |
+| theme.sftheme.json | 테마 파일. Slide Form 테마 탭 → 테마 파일 열기로 그대로 불러옴 |
+
+## 테마 값
+- 스타일: ${spec.style} · 색 조합: ${spec.palette}
+- 색: ${spec.colors.map(([nm, hx]) => `${nm} ${String(hx).toUpperCase()}`).join(' · ')}
+- 서체: 제목 ${spec.fonts.head} · 본문 ${spec.fonts.body}
+
+## 장표 목록
+| 번호 | 그룹 › 레이아웃 › 구성 | 톤 | 배경 |
+| --- | --- | --- | --- |
+${rows}
+`);
+    tick();
+    return { name: '전체-총괄.zip', blob: await z.generateAsync({ type: 'blob' }) };
+  };
+})();

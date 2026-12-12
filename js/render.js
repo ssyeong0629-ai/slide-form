@@ -6,6 +6,14 @@
 
   /* ---------------- rhythm engine ----------------
      Turns 'auto' choices into concrete tone / variant / bg / decor so 200 slides never feel templated. */
+  SF.bandBgs = ['ruleTop', 'bandTop', 'topband', 'paperband', 'sidebar', 'blockR', 'blockB', 'splitV'];
+  SF.slideRoles = { cover: '표지·마무리', section: '간지', content: '본문', statement: '강조 문장' };
+  SF.roleSamples = { cover: 'cover', section: 'section', content: 'cards', statement: 'statement' };
+  SF.slideRole = function (layout) {
+    const lay = SF.layouts[layout] || {};
+    if (layout === 'cover' || layout === 'closing') return 'cover';
+    return lay.role === 'section' ? 'section' : lay.role === 'statement' ? 'statement' : 'content';
+  };
   SF.resolveDeck = function (deck) {
     if (deck.theme && deck.theme.customPalettes) SF.registerPalettes(deck.theme.customPalettes);
     const th = deck.theme, mood = SF.moods[th.mood] || SF.moods.minimal;
@@ -15,7 +23,9 @@
     deck.slides.forEach((s, i) => {
       const lay = SF.layouts[s.layout] || SF.layouts.statement;
       const seed = SF.hash(s.id + ':' + (s.mix || 0));
-      let tone = s.tone && s.tone !== 'auto' ? s.tone : null;
+      // 테마의 장표 종류별 기본값(표지·간지·본문·강조 문장). 장표 세부에서 고른 값이 있으면 그것이 우선
+      const role = SF.slideRole(s.layout), rr = (th.roles && th.roles[role]) || {}, rv = k => rr[k] && rr[k] !== 'auto' ? rr[k] : null;
+      let tone = s.tone && s.tone !== 'auto' ? s.tone : rv('tone');
       if (!tone) {
         if (s.layout === 'cover' || s.layout === 'closing') tone = mood.cover;
         else if (lay.role === 'section') tone = mood.section;
@@ -34,16 +44,18 @@
         for (let t = 0; t < nv && !okv(v); t++) v = (v + 1) % nv;
         if (prev && prev.layout === s.layout && prev.v === v && nv > 1 && okv((v + 1) % nv)) v = (v + 1) % nv;
       }
-      const list = mood[tone] || mood.light;
-      let bg = s.bg && s.bg !== 'auto' ? s.bg : list[(seed >>> 4) % list.length];
-      if ((!s.bg || s.bg === 'auto') && prev && prev.bg === bg && prev.tone === tone && list.length > 1) bg = list[(list.indexOf(bg) + 1) % list.length];
-      let decor = s.decor && s.decor !== 'auto' ? s.decor : (lay.noDecor ? 'none' : mood.decor[(seed >>> 7) % mood.decor.length]);
+      let list = mood[tone] || mood.light;
+      // 테마에서 '배경 띠·선'을 끄면 상단 룰·컬러 밴드·블록처럼 선이나 띠가 생기는 배경을 빼고 고름
+      if (th.bands === false) { const nb = list.filter(k => !SF.bandBgs.includes(k)); list = nb.length ? nb : ['solid']; }
+      let bg = s.bg && s.bg !== 'auto' ? s.bg : rv('bg') || list[(seed >>> 4) % list.length];
+      if ((!s.bg || s.bg === 'auto') && !rv('bg') && prev && prev.bg === bg && prev.tone === tone && list.length > 1) bg = list[(list.indexOf(bg) + 1) % list.length];
+      let decor = s.decor && s.decor !== 'auto' ? s.decor : (lay.noDecor ? 'none' : rv('decor') || mood.decor[(seed >>> 7) % mood.decor.length]);
       // frame (화면 틀) — auto only on content slides, never twice in a row
       // deck default is 기본 (none); 'mix' lets the style rotate frames on content slides
       const tf = th.frame || 'none', frames = tf === 'mix' ? (SF.moodFrames[th.mood] || ['none']) : [tf];
       const framable = (lay.role === 'content' || lay.role === 'statement') && !lay.noFrame;
-      let frame = s.frame && s.frame !== 'auto' ? s.frame : (framable ? frames[(seed >>> 10) % frames.length] : 'none');
-      if ((!s.frame || s.frame === 'auto') && tf === 'mix' && prev && prev.frame === frame && frame !== 'none') frame = 'none';
+      let frame = s.frame && s.frame !== 'auto' ? s.frame : rv('frame') || (framable ? frames[(seed >>> 10) % frames.length] : 'none');
+      if ((!s.frame || s.frame === 'auto') && !rv('frame') && tf === 'mix' && prev && prev.frame === frame && frame !== 'none') frame = 'none';
       const card = s.card && s.card !== 'auto' ? s.card : (th.card && th.card !== 'auto' ? th.card : mood.card);
       const r = { layout: s.layout, tone, v, bg, decor, frame, card, seed, palette: s.palette || th.palette };
       out.push(r); prev = r;

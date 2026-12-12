@@ -241,3 +241,7 @@ code{background:#0000000d;padding:1px 5px;border-radius:4px;font-size:12px}
 p.d.warn{color:#B42318;font-weight:600}
 .savebox{position:sticky;bottom:-16px;z-index:2;background:var(--panel,#fff);margin:0 -16px;padding:8px 16px 12px;gap:6px;border-top:1px solid var(--line);box-shadow:0 -8px 12px -10px #0000002a}
 .savebox h3{margin:0}.savebox p.d{display:none}
+
+/* 전체 총괄 */
+.pop button.feat{background:var(--sel);border-radius:8px}
+.pop button.feat b{color:var(--acc)}

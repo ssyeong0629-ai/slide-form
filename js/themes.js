@@ -233,7 +233,7 @@
   };
 
   // 내 테마로 저장되는 덱 전체 규칙 (내용·장표별 설정은 제외)
-  SF.themeKeys = ['mood', 'palette', 'fonts', 'headFont', 'bodyFont', 'baseTone', 'density', 'tsz', 'titleStyle', 'kicker', 'card', 'radius', 'frame', 'show', 'decor', 'footer', 'footerText', 'rhythm', 'numbering', 'numPos', 'numFmt', 'srcPos'];
+  SF.themeKeys = ['mood', 'palette', 'fonts', 'headFont', 'bodyFont', 'baseTone', 'density', 'tsz', 'titleStyle', 'kicker', 'card', 'radius', 'frame', 'show', 'decor', 'footer', 'footerText', 'rhythm', 'numbering', 'numPos', 'numFmt', 'srcPos', 'roles', 'bands'];
   SF.extractTheme = function (th, name) {
     const t = {};
     SF.themeKeys.forEach(k => { if (th[k] !== undefined) t[k] = JSON.parse(JSON.stringify(th[k])); });

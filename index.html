@@ -38,7 +38,7 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
 .sf-chart svg{display:block}
 .sf-table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 </style>
-<link rel="stylesheet" href="css/app.css?v=202612130056">
+<link rel="stylesheet" href="css/app.css?v=202612130157">
 </head>
 <body>
 <noscript><p style="padding:24px;font:16px/1.6 sans-serif">Slide Form은 자바스크립트가 켜져 있어야 동작합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</p></noscript>
@@ -54,7 +54,10 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
     <div class="menu">
       <button id="btnExport" class="primary" aria-haspopup="true" aria-expanded="false">내보내기</button>
       <div class="pop" id="exportMenu" hidden>
-        <p class="ph">발표·공유</p>
+        <p class="ph">전체 총괄</p>
+        <button data-x="ovzip" class="feat"><b>전체 총괄 한 번에 (.zip)</b><span>모든 레이아웃·구성을 지금 테마로 · PPTX·웹 발표·PNG·SVG·디자인 MD·테마 파일</span></button>
+        <button data-x="ovopen"><b>총괄 덱으로 열어 보기</b><span>모든 구성을 빌더에서 넘겨 보고 테마를 고쳐 봄 · 실행 취소로 되돌림</span></button>
+        <hr><p class="ph">발표·공유</p>
         <button data-x="pptx"><b>PowerPoint · Keynote (.pptx)</b><span>텍스트·도형·차트·표를 그대로 편집</span></button>
         <button data-x="pdf"><b>PDF</b><span>인쇄 창에서 ‘PDF로 저장’</span></button>
         <button data-x="png1"><b>이미지 · 지금 장표 (.png)</b><span>2560×1440 고해상도</span></button>
@@ -66,7 +69,6 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
         <button data-x="svgall"><b>SVG · 전체 장표 (.zip)</b><span>캔바·미리캔버스·일러스트레이터 업로드용</span></button>
         <button data-x="code"><b>코드 (HTML·CSS + JSON)</b><span>요소마다 좌표·서체·색 포함, AI가 읽고 그대로 재현</span></button>
         <button data-x="md"><b>디자인 MD (.md)</b><span>컬러·타이포·구성 요소·장표 목록 규칙서</span></button>
-        <button data-x="kit"><b>레이아웃 카탈로그 (.pptx)</b><span>현재 테마로 모든 구성 뽑기</span></button>
         <hr><p class="ph">편집본</p>
         <button data-x="json"><b>편집본 저장 (.json)</b><span>이미지 포함, 다시 열어 이어서 편집</span></button>
         <button data-x="open"><b>편집본 열기</b><span>Slide Form JSON</span></button>
@@ -166,18 +168,18 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="print" aria-hidden="true"></div>
 
-<script src="js/core.js?v=202612130056"></script>
-<script src="js/themes.js?v=202612130056"></script>
-<script src="js/bg.js?v=202612130056"></script>
-<script src="js/icons.js?v=202612130056"></script>
-<script src="js/layouts.js?v=202612130056"></script>
-<script src="js/kit.js?v=202612130056"></script>
-<script src="js/library.js?v=202612130056"></script>
-<script src="js/render.js?v=202612130056"></script>
-<script src="js/presets.js?v=202612130056"></script>
-<script src="js/export.js?v=202612130056"></script>
-<script src="js/handoff.js?v=202612130056"></script>
-<script src="vendor/pptxgen.bundle.js?v=202612130056"></script>
-<script src="js/app.js?v=202612130056"></script>
+<script src="js/core.js?v=202612130157"></script>
+<script src="js/themes.js?v=202612130157"></script>
+<script src="js/bg.js?v=202612130157"></script>
+<script src="js/icons.js?v=202612130157"></script>
+<script src="js/layouts.js?v=202612130157"></script>
+<script src="js/kit.js?v=202612130157"></script>
+<script src="js/library.js?v=202612130157"></script>
+<script src="js/render.js?v=202612130157"></script>
+<script src="js/presets.js?v=202612130157"></script>
+<script src="js/export.js?v=202612130157"></script>
+<script src="js/handoff.js?v=202612130157"></script>
+<script src="vendor/pptxgen.bundle.js?v=202612130157"></script>
+<script src="js/app.js?v=202612130157"></script>
 </body>
 </html>

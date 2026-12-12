@@ -510,8 +510,9 @@
     h += grid('card', [['auto', '스타일 따름'], ...Object.entries(SF.cardKinds)], th.card || 'auto', 3, '<i class="stepn">6</i>카드 모양', '카드만 바꾸고 싶을 때');
     h += grid('radius', Object.entries(SF.radiusKinds), th.radius || 'auto', 2, '모서리', '');
     h += grid('frame', [...Object.entries(SF.frameKinds), ['mix', '스타일 따라 섞기']], th.frame || 'none', 3, '화면 틀', '기본은 틀 없음');
+    h += rolePanel(th);
     const tg = (k, on, label) => `<button data-tg="${k}" aria-pressed="${on}">${label}</button>`;
-    h += `<div class="sec"><h3><i class="stepn">7</i>보이는 요소</h3><p class="d">끄면 모든 장표에서 숨겨요. 내용은 지워지지 않아요.</p><div class="chips">${tg('kicker', sh.kicker !== false, '라벨')}${tg('subtitle', sh.subtitle !== false, '부제·설명')}${tg('icons', sh.icons !== false, '아이콘')}${tg('decor', !!th.decor, '장식 도형')}${tg('footer', !!th.footer, '푸터')}${tg('rhythm', th.rhythm !== false, '리듬 변주')}</div>
+    h += `<div class="sec"><h3><i class="stepn">7</i>보이는 요소</h3><p class="d">끄면 모든 장표에서 숨겨요. 내용은 지워지지 않아요.</p><div class="chips">${tg('kicker', sh.kicker !== false, '라벨')}${tg('subtitle', sh.subtitle !== false, '부제·설명')}${tg('icons', sh.icons !== false, '아이콘')}${tg('bands', th.bands !== false, '배경 띠·선')}${tg('decor', !!th.decor, '장식 도형')}${tg('footer', !!th.footer, '푸터')}${tg('rhythm', th.rhythm !== false, '리듬 변주')}</div>
       <label>푸터 문구<input id="sFootTxt" value="${esc(th.footerText || '')}" placeholder="회사명 · 프로젝트명"></label></div>`;
     h += grid('numPos', Object.entries(SF.numPosKinds), th.numbering === false ? 'none' : (th.numPos || 'br'), 3, '<i class="stepn">8</i>페이지 번호 위치', '');
     h += `<div class="sec"><div class="lbl">번호 형식</div>${chips([['nn', '05'], ['total', `5 / ${deck.slides.length}`]], th.numFmt || 'nn', 'nf')}</div>`;
@@ -540,10 +541,11 @@
     p.querySelectorAll('[data-nf]').forEach(x => x.onclick = () => { snap(); th.numFmt = x.dataset.nf; changed(true); });
     p.querySelectorAll('[data-tg]').forEach(x => x.onclick = () => {
       snap(); const k = x.dataset.tg, on = x.getAttribute('aria-pressed') !== 'true';
-      if (k === 'decor') th.decor = on ? 1 : 0; else if (k === 'footer') th.footer = on; else if (k === 'rhythm') th.rhythm = on;
+      if (k === 'decor') th.decor = on ? 1 : 0; else if (k === 'bands') th.bands = on; else if (k === 'footer') th.footer = on; else if (k === 'rhythm') th.rhythm = on;
       else th.show = Object.assign({}, th.show, { [k]: on });
       changed(true);
     });
+    wireRoles(p);
     $('sFootTxt').oninput = e => { snap('foot'); th.footerText = e.target.value; changed(false); };
     $('sSave').onclick = () => saveMyTheme($('sThemeName').value);
     $('sThemeName').onkeydown = e => { if (e.key === 'Enter') saveMyTheme(e.target.value); };
@@ -595,7 +597,52 @@
     $('sCode').onclick = () => exportAs('code');
     if (tab === 'system') drawSystemThumbs(tok);
   }
+  /* 장표 종류별 세부: 장표 세부 탭과 같은 선택지를 테마 규칙으로. 해당 종류의 모든 장표에 적용되고 내 테마에 함께 저장됨 */
+  let sysRole = 'section';
+  function rolePanel(th) {
+    const rr = (th.roles && th.roles[sysRole]) || {}, set = Object.keys(th.roles || {}).filter(k => Object.values(th.roles[k] || {}).some(v => v && v !== 'auto'));
+    const g = (f, opts, cols, title, desc) => { const val = rr[f] || 'auto'; return `<div class="lbl">${title}${desc ? ` <small>${desc}</small>` : ''}</div><div class="picks c${cols}">${opts.map(([k, v]) => `<button class="pick" data-rf="${f}" data-rv="${esc(k)}" aria-pressed="${String(k) === String(val)}" title="${esc(v)}"><div class="mt" data-rm="${sysRole}|${f}:${esc(k)}"></div><span>${esc(v)}</span></button>`).join('')}</div>`; };
+    const A = [['auto', '스타일 따름']];
+    let h = `<div class="sec roles"><h3>장표 종류별 세부 <small>장표 세부 탭의 선택지를 덱 전체 규칙으로</small></h3>
+      <p class="d">종류를 고르고 톤·배경·장식·화면 틀을 정하면 그 종류의 모든 장표가 바뀌어요. 내 테마에 함께 저장돼요. 장표 세부 탭에서 한 장만 다르게 고른 값이 있으면 그 값이 먼저예요.</p>
+      <div class="chips">${Object.entries(SF.slideRoles).map(([k, n]) => `<button data-role="${k}" aria-pressed="${k === sysRole}">${n}${set.includes(k) ? ' •' : ''}</button>`).join('')}</div>`;
+    h += g('tone', [...A, ...Object.entries(SF.tones).filter(([k]) => k !== 'auto')], 3, '톤', '');
+    h += g('bg', [...A, ...Object.entries(SF.bgKinds)], 3, '배경', '단색을 고르면 위 선·띠가 없어져요');
+    h += g('decor', [...A, ...Object.entries(SF.decorKinds)], 3, '장식 도형', '보이는 요소에서 장식 도형이 켜져 있어야 보여요');
+    if (sysRole === 'content' || sysRole === 'statement') h += g('frame', [...A, ...Object.entries(SF.frameKinds)], 3, '화면 틀', '');
+    h += `<div class="row"><button class="sm" id="rAll">이 설정을 모든 종류에</button><button class="sm" id="rReset">이 종류 되돌리기</button></div></div>`;
+    return h;
+  }
+  function wireRoles(p) {
+    const th = deck.theme, put = (role, f, v) => { th.roles = Object.assign({}, th.roles); th.roles[role] = Object.assign({}, th.roles[role], { [f]: v }); if (v === 'auto') delete th.roles[role][f]; };
+    p.querySelectorAll('[data-role]').forEach(x => x.onclick = () => { sysRole = x.dataset.role; buildSystem(); });
+    p.querySelectorAll('[data-rf]').forEach(x => x.onclick = () => {
+      snap(); const f = x.dataset.rf, v = x.dataset.rv; put(sysRole, f, v);
+      if (f === 'decor' && v !== 'none' && v !== 'auto' && !th.decor) th.decor = 1;
+      changed(true);
+    });
+    $('rAll').onclick = () => { snap(); const cur0 = Object.assign({}, (th.roles || {})[sysRole]); Object.keys(SF.slideRoles).forEach(k => { const c = Object.assign({}, cur0); if (k !== 'content' && k !== 'statement') delete c.frame; th.roles = Object.assign({}, th.roles, { [k]: c }); }); changed(true); toast('네 가지 장표 종류에 같은 설정을 적용했어요'); };
+    $('rReset').onclick = () => { snap(); th.roles = Object.assign({}, th.roles); delete th.roles[sysRole]; changed(true); };
+  }
+  function drawRoleThumbs(tok) {
+    const boxes = [...$('p-system').querySelectorAll('[data-rm]')];
+    let i = 0;
+    const step = () => {
+      if (tok !== sysTok) return;
+      const t0 = performance.now();
+      while (i < boxes.length && performance.now() - t0 < 12) {
+        const box = boxes[i++], [role, fv] = box.dataset.rm.split('|'), [f, v] = fv.split(':');
+        const roles = Object.assign({}, deck.theme.roles); roles[role] = Object.assign({}, roles[role], { [f]: v });
+        const over = { roles }; if (f === 'decor' && v !== 'none') over.decor = 1;
+        const d = { theme: Object.assign({}, deck.theme, over), slides: [sampleSlide(SF.roleSamples[role])], title: deck.title };
+        try { mini(box, d, 0); } catch (e) { }
+      }
+      if (i < boxes.length) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   function drawSystemThumbs(tok) {
+    drawRoleThumbs(tok);
     const p = $('p-system'), boxes = [...p.querySelectorAll('[data-tm]')];
     const s = S(), lay = SF.layouts[s.layout], r = res[cur];
     const pinned = Object.assign({}, s, { id: 'sys-prev', variant: r.v, tone: r.tone, bg: r.bg, decor: r.decor });
@@ -808,10 +855,17 @@ hello@slideform.kr`;
       b.onclick = () => { snap(); deck = SF.deckFromPreset(k); cur = 0; closeM('mNew'); full(); toast(`${p.name} 덱을 만들었어요`); };
       g.append(b); cells.push([b.firstElementChild, k]);
     }
+    { const b = document.createElement('button'); b.className = 'pcard'; b.innerHTML = `<div class="mt"></div><b>전체 장표 총괄</b><span>모든 레이아웃·구성을 지금 테마로 · ${Object.values(SF.layouts).reduce((n, l) => n + l.variants.length, 0)}가지</span>`; b.onclick = openOverview; g.append(b); const d = SF.overviewDeck(deck.theme); d.slides = d.slides.slice(0, 1); requestAnimationFrame(() => mini(b.firstElementChild, d, 0)); }
     $('outlineIn').value = $('outlineIn').value || OUTLINE_EX;
     $('outlineMood').innerHTML = Object.entries(SF.moods).map(([k, m]) => `<option value="${k}" ${k === deck.theme.mood ? 'selected' : ''}>${esc(m.name)} 스타일</option>`).join('');
     openM('mNew');
     requestAnimationFrame(() => cells.forEach(([box, k]) => { const d = SF.deckFromPreset(k); d.slides = d.slides.slice(0, 1); mini(box, d, 0); }));
+  }
+  function openOverview() {
+    if (!deck.overview && !confirm('지금 덱 대신 전체 총괄 덱을 열어요.\n지금 덱은 실행 취소(⌘Z)로 돌아갈 수 있어요. 오래 보관하려면 먼저 내보내기 → 편집본 저장을 해 두세요.')) return;
+    snap(); const keepTitle = deck.overview ? null : deck.title;
+    deck = SF.overviewDeck(deck.theme); cur = 0; closeM('mNew'); full();
+    toast(`총괄 ${deck.slides.length}장을 열었어요${keepTitle ? ' · 원래 덱은 실행 취소(⌘Z)로 돌아가요' : ''}`);
   }
   $('btnNew').onclick = openNew;
   document.querySelectorAll('[data-nt]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-nt]').forEach(x => x.setAttribute('aria-selected', x === b)); $('ntPreset').hidden = b.dataset.nt !== 'preset'; $('ntOutline').hidden = b.dataset.nt !== 'outline'; });
@@ -945,11 +999,13 @@ hello@slideform.kr`;
         download(r.name, r.blob); toast('디자인 넘기기 패키지를 저장했어요');
       }
       if (x === 'pptx') { toast('PPTX를 만드는 중…'); await SF.exportPPTX(deck, (i, n) => toast(`PPTX 만드는 중 ${i} / ${n}`)); toast('PPTX를 저장했어요'); }
-      if (x === 'kit') {
-        const kit = { title: 'Slide Form 레이아웃 카탈로그', theme: deck.theme, slides: [] };
-        for (const l of Object.values(SF.layouts)) l.variants.forEach((v, i) => { const s = SF.newSlide(l.id); s.variant = i; kit.slides.push(s); });
-        toast('카탈로그를 만드는 중…'); await SF.exportPPTX(kit, (i, n) => toast(`카탈로그 ${i} / ${n}`)); toast(`${kit.slides.length}장 카탈로그를 저장했어요`);
+      if (x === 'ovzip') {
+        const ov = deck.overview ? deck : SF.overviewDeck(deck.theme);
+        toast(`총괄 ${ov.slides.length}장을 만드는 중…`);
+        const r = await SF.exportOverview(ov, slideCSS, (i, n) => toast(`총괄 만드는 중 ${Math.round(i / n * 100)}%`));
+        download(r.name, r.blob); toast(`총괄 ${ov.slides.length}장을 한 파일(.zip)로 저장했어요`);
       }
+      if (x === 'ovopen') openOverview();
       if (x === 'html') { download(fname() + '.html', SF.exportHTML(deck, slideCSS), 'text/html;charset=utf-8'); toast('웹 발표 파일을 저장했어요 · F 키로 전체 화면'); }
       if (x === 'pdf') {
         const pr = $('print'); pr.innerHTML = deck.slides.map((s, i) => SF.slideHTML(deck, i, res)).join('');
