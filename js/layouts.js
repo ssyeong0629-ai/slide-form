@@ -2055,8 +2055,84 @@
     }
     return out;
   });
-  // 자동 선택 때 고르는 구성: 새 시그니처 중심 + 기존 좋은 구성
-  L.cover.autoPick = [14, 15, 16, 0, 5, 6];
+  /* 구조형 표지 (2026-12-14) — 제목 위치·크기·색면 구성이 서로 확실히 다르게.
+     배경은 테마의 장표 종류별 배경과 상관없이 각 구성이 직접 칠함 */
+  extend('cover', ['구조 · 다크 포스터', '구조 · 기하 타일', '구조 · 대형 원', '구조 · 하단 컬러 바닥', '구조 · 세로 컬러 블록', '구조 · 점 그래프', '구조 · 아치 창'], (ctx, v) => {
+    const c = ctx.c, out = [], meta = metaParts(ctx), pc = onPanel(ctx), dk = !!c.darkBg;
+    const a3 = c.a3 || tint(ctx, 0.3), soft = tint(ctx, 0.12);
+    const metaCol = (x, y, w, col, al = 'left') => meta.forEach((m, i) => out.push(T({ x, y: y + i * 24, w, h: 22, text: m, s: 15, wt: i === 0 ? 700 : 500, c: col, al, lh: 1.35 })));
+    if (v === 0) { // 짙은 바탕 + 화면을 채우는 제목
+      const bg = dk ? SF.mix(c.bg, '#000000', 0.35) : c.ink, fg = SF.mix(dk ? c.ink : c.bg, '#FFFFFF', 0.5);
+      out.push(S({ x: 0, y: 0, w: W, h: H, fill: bg }));
+      out.push(S({ k: 'ellipse', x: X1 - 96, y: GTOP, w: 96, h: 96, fill: c.hi }));
+      out.push(...kicker(ctx, X0, GTOP + 6, { w: G(0, 6).w, c: SF.mix(fg, bg, 0.35), style: 'text' }));
+      metaCol(G(6, 4).x, GTOP + 4, G(6, 4).w, SF.mix(fg, bg, 0.35));
+      out.push(...title(ctx, X0, 120, CW, 470, { max: 128, min: 64, va: 'bottom', lh: 1, c: fg }));
+      out.push(...para(ctx, X0, 604, G(0, 8).w, 56, 'subtitle', { s: 19, c: SF.mix(fg, bg, 0.3) }));
+    } else if (v === 1) { // 오른쪽 기하 타일 2×2
+      const px = gx(6) + GUT / 2, tw = (W - px) / 2, th = H / 2;
+      const T4 = [[c.hi, 'ellipse', c.hi2 || a3], [a3, 'arch', c.hi], [dk ? c.surface || soft : c.ink, 'tri', c.hi2 || c.hi], [c.hi2 || soft, 'half', c.bg]];
+      T4.forEach(([bgc, k, fc], i) => {
+        const x = px + (i % 2) * tw, y = Math.floor(i / 2) * th, m = Math.min(tw, th) * 0.78;
+        out.push(S({ x, y, w: tw + 1, h: th + 1, fill: bgc }));
+        if (k === 'ellipse') out.push(S({ k, x: x + (tw - m) / 2, y: y + (th - m) / 2, w: m, h: m, fill: fc }));
+        if (k === 'arch') out.push(S({ k, x: x + (tw - m) / 2, y: y + th - m * 1.05, w: m, h: m * 1.05, fill: fc }));
+        if (k === 'tri') out.push(S({ k, x: x + (tw - m) / 2, y: y + (th - m * 0.86) / 2, w: m, h: m * 0.86, fill: fc }));
+        if (k === 'half') out.push(S({ k: 'arch', x: x + (tw - m) / 2, y: y + th - m / 2, w: m, h: m / 2, fill: fc }));
+      });
+      const L0 = G(0, 5);
+      out.push(...kicker(ctx, X0, GTOP + 6, { w: L0.w, style: 'text' }));
+      out.push(...title(ctx, X0, 150, L0.w, 330, { max: 76, min: 40, va: 'bottom', lh: 1.04 }));
+      out.push(...para(ctx, X0, 500, L0.w, 72, 'subtitle', { s: 19 }));
+      metaCol(X0, GBOT - 46, L0.w, c.muted);
+    } else if (v === 2) { // 화면 밖으로 나가는 대형 원
+      const R = 500, cx = X1 + 40, cy = H / 2 + 40;
+      out.push(S({ k: 'ellipse', x: cx - R, y: cy - R, w: R * 2, h: R * 2, fill: c.hi }));
+      out.push(S({ k: 'ellipse', x: cx - R - 70, y: 40, w: 150, h: 150, fill: c.hi2 || a3 }));
+      const L0 = G(0, 6);
+      out.push(...kicker(ctx, X0, GTOP + 6, { w: L0.w, style: 'text' }));
+      out.push(...title(ctx, X0, 170, L0.w, 330, { max: 84, min: 44, va: 'bottom', lh: 1.04 }));
+      out.push(...para(ctx, X0, 520, L0.w - 40, 72, 'subtitle', { s: 19 }));
+      metaCol(G(8, 4).x, GBOT - 46, G(8, 4).w, pc.ink);
+    } else if (v === 3) { // 위는 큰 제목, 아래는 컬러 바닥
+      const by = 452;
+      out.push(S({ x: 0, y: by, w: W, h: H - by, fill: c.hi }));
+      out.push(...kicker(ctx, X0, GTOP + 6, { w: G(0, 8).w, style: 'text' }));
+      out.push(...title(ctx, X0, 110, G(0, 11).w, 300, { max: 104, min: 52, va: 'bottom', lh: 1.02 }));
+      out.push(...para(ctx, X0, by + 48, G(0, 6).w, 90, 'subtitle', { s: 20, c: pc.ink }));
+      meta.slice(0, 3).forEach((m, i) => { const g = G(6 + i * 2, 2); out.push(T({ x: g.x, y: H - 86, w: g.w + GUT, h: 40, text: m, s: 17, wt: i === 0 ? 700 : 500, c: pc.ink, lh: 1.3 })); });
+    } else if (v === 4) { // 왼쪽 세로 컬러 블록 3개
+      const pw = gx(4) - GUT / 2, ws = [0.5, 0.3, 0.2], cols = [c.hi, c.hi2 || a3, a3];
+      let x = 0; ws.forEach((r, i) => { out.push(S({ x, y: 0, w: pw * r + 1, h: H, fill: cols[i] })); x += pw * r; });
+      const R0 = G(5, 7);
+      out.push(...kicker(ctx, R0.x, GTOP + 6, { w: R0.w, style: 'text' }));
+      out.push(...title(ctx, R0.x, 150, R0.w, 320, { max: 80, min: 42, va: 'bottom', lh: 1.04 }));
+      out.push(...para(ctx, R0.x, 490, R0.w, 72, 'subtitle', { s: 19 }));
+      metaCol(R0.x, GBOT - 46, R0.w, c.muted);
+    } else if (v === 5) { // 점으로 그린 상승 막대
+      const A = G(7, 5), cols = 9, rows = 9, gap = (A.w - 0) / cols, d = Math.min(18, gap * 0.42), hs = [2, 3, 3, 4, 5, 5, 6, 8, 9];
+      const top = GBOT - rows * gap;
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+        const on = rows - j <= hs[i], last = i === cols - 1;
+        out.push(S({ k: 'ellipse', x: A.x + i * gap + (gap - d) / 2, y: top + j * gap + (gap - d) / 2, w: d, h: d, fill: on ? (last ? (c.hi2 || c.hi) : c.hi) : tint(ctx, 0.14), keep: true }));
+      }
+      const L0 = G(0, 6);
+      out.push(...kicker(ctx, X0, GTOP + 6, { w: L0.w, style: 'text' }));
+      out.push(...title(ctx, X0, 150, L0.w, 330, { max: 80, min: 42, va: 'bottom', lh: 1.04 }));
+      out.push(...para(ctx, X0, 500, L0.w, 72, 'subtitle', { s: 19 }));
+      metaCol(X0, GBOT - 46, L0.w, c.muted);
+    } else { // 아래에서 올라오는 아치 창 3개
+      const k = 3, aw = (CW - GUT * 2) / k, hs = [300, 380, 250], cols = [c.hi, c.hi2 || a3, a3];
+      for (let i = 0; i < k; i++) out.push(S({ k: 'arch', x: X0 + i * (aw + GUT), y: H - hs[i], w: aw, h: hs[i] + 2, fill: cols[i] }));
+      out.push(...kicker(ctx, X0, GTOP + 6, { w: G(0, 7).w, style: 'text' }));
+      metaCol(G(8, 4).x, GTOP + 4, G(8, 4).w, c.muted, 'right');
+      out.push(...title(ctx, X0, 100, G(0, 11).w, 220, { max: 84, min: 44, va: 'bottom', lh: 1.02 }));
+    }
+    return out;
+  });
+
+  // 자동 선택 때 고르는 구성: 구조가 서로 다른 것 위주
+  L.cover.autoPick = [17, 18, 19, 20, 21, 22, 23, 14, 15, 16];
   L.agenda.autoPick = [9, 10, 0, 3];
   L.section.autoPick = [8, 9, 10, 0, 5];
 
