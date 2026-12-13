@@ -43,8 +43,13 @@
       const fill = o.onBrand ? c.ink : col;
       return [S({ k: 'round', x: px, y, w: tw, h: 30, fill, r: 15 }), T({ x: px, y, w: tw, h: 30, text: k, s, wt: 700, c: SF.contrast('#FFFFFF', fill) > 3 ? '#FFFFFF' : '#111111', al: 'center', va: 'middle', up: true, ls: 0.1, lh: 1, field })];
     }
-    if (st === 'line' && al !== 'center') {
+    const lines = !!ctx.theme.accentLines;
+    if (st === 'line' && al !== 'center' && lines) {
       return [S({ x, y: y + 9, w: 28, h: 2, fill: col }), T({ x: x + 42, y, w: w - 42, h: 22, text: k, s: 13, wt: 700, c: col, up: true, ls: 0.14, lh: 1.4, field })];
+    }
+    if (st === 'index' && al !== 'center' && ctx.num && !lines) {
+      const nw = SF.measure(SF.pad2(ctx.num), fam, 13, 800) + 12;
+      return [T({ x, y, w: nw, h: 22, text: SF.pad2(ctx.num), s: 13, wt: 800, c: col, lh: 1.4 }), T({ x: x + nw, y, w: w - nw, h: 22, text: k, s: 13, wt: 600, c: c.muted, up: true, ls: 0.14, lh: 1.4, field })];
     }
     if (st === 'index' && al !== 'center' && ctx.num) {
       return [T({ x, y, w: 46, h: 22, text: SF.pad2(ctx.num), s: 13, wt: 800, c: col, lh: 1.4 }), S({ x: x + 40, y: y + 10, w: 18, h: 1, fill: c.muted }), T({ x: x + 68, y, w: w - 68, h: 22, text: k, s: 13, wt: 600, c: c.muted, up: true, ls: 0.14, lh: 1.4, field })];
@@ -225,7 +230,7 @@
     render(ctx) {
       const c = ctx.c, d = ctx.d, out = [], v = ctx.v, n = d.number || SF.pad2(ctx.num);
       if (v === 0) {
-        out.push(T({ x: X0 - 8, y: 120, w: 520, h: 300, text: n, f: 'head', s: 280, wt: 800, c: c.hi, lh: 1, ls: -0.06, field: 'number' }));
+        out.push(T({ x: X0, y: 120, w: 520, h: 300, text: n, f: 'head', s: 280, wt: 800, c: c.hi, lh: 1, ls: -0.06, field: 'number' }));
         out.push(...kicker(ctx, 620, 250, { w: 560 }));
         out.push(...title(ctx, 620, 290, 588, 170, { max: 58, min: 34 }));
         out.push(...para(ctx, 620, 474, 560, 80, 'body', { s: 19 }));
@@ -287,7 +292,7 @@
     render(ctx) {
       const c = ctx.c, out = [], v = ctx.v, fp = ctx.fp;
       if (v === 0) {
-        out.push(T({ x: X0 - 6, y: 40, w: 200, h: 250, text: '“', f: 'head', s: 240, wt: 700, c: c.hi, lh: 1 }));
+        out.push(T({ x: X0, y: 40, w: 200, h: 250, text: '“', f: 'head', s: 240, wt: 700, c: c.hi, lh: 1 }));
         out.push(...title(ctx, X0, 220, 1040, 250, { field: 'quote', max: 52, min: 30 }));
         out.push(S({ x: X0, y: 520, w: 40, h: 2, fill: c.hi }));
         out.push(...para(ctx, X0, 540, 600, 30, 'author', { s: 18, wt: 700, c: c.ink }));
@@ -710,7 +715,7 @@
         const a = list[0] || {};
         out.push(...kicker(ctx, X0, 80, { w: 600 }));
         out.push(...title(ctx, X0, 120, 620, 110, { max: 40, min: 26 }));
-        out.push(T({ x: X0 - 6, y: 250, w: 640, h: 220, text: a.value || '', f: 'head', s: 190, wt: 800, c: c.hi, lh: 1, ls: -0.06, field: 'items.0.value' }));
+        out.push(T({ x: X0, y: 250, w: 640, h: 220, text: a.value || '', f: 'head', s: 190, wt: 800, c: c.hi, lh: 1, ls: -0.06, field: 'items.0.value' }));
         out.push(...para(ctx, X0, 480, 560, 36, 'items.0.title', { s: 22, wt: 700, c: c.ink }));
         out.push(...para(ctx, X0, 520, 560, 80, 'items.0.body', { s: 16 }));
         const rest = list.slice(1), rh = 520 / Math.max(1, rest.length);
@@ -762,7 +767,7 @@
       if (v === 0) {
         const fs = statSize(640, 260);
         out.push(...kicker(ctx, X0, 110, { w: 600 }));
-        out.push(T({ x: X0 - 8, y: 160, w: 640, h: 340, text: s, f: 'head', s: fs, wt: 800, c: c.hi, lh: 1, ls: -0.06, va: 'middle', field: 'stat' }));
+        out.push(T({ x: X0, y: 160, w: 640, h: 340, text: s, f: 'head', s: fs, wt: 800, c: c.hi, lh: 1, ls: -0.06, va: 'middle', field: 'stat' }));
         out.push(...title(ctx, 760, 210, 448, 160, { max: 34, min: 22 }));
         out.push(...para(ctx, 760, 390, 448, 180, 'body', { s: 17 }));
       } else {
@@ -1526,7 +1531,7 @@
     if (v === 0) {
       const pw = gx(4) - GUT / 2, pc = onPanel(ctx);
       out.push(S({ x: 0, y: 0, w: pw, h: H, fill: c.hi }));
-      out.push(T({ x: X0 - 6, y: 440, w: pw - X0, h: 220, text: n, f: 'head', s: 200, wt: 800, c: pc.ink, lh: 1, ls: -0.06, field: 'number' }));
+      out.push(T({ x: X0, y: 440, w: pw - X0, h: 220, text: n, f: 'head', s: 200, wt: 800, c: pc.ink, lh: 1, ls: -0.06, field: 'number' }));
       const a = G(5, 7);
       out.push(...kicker(ctx, a.x, 250, { w: a.w }));
       out.push(...title(ctx, a.x, 292, a.w, 170, { max: 58, min: 34 }));
@@ -1534,7 +1539,7 @@
     } else if (v === 1) {
       out.push(...img(ctx, 0, 0, W, H, 'image', { bleed: true }));
       out.push({ t: 'grad', x: 0, y: 0, w: W, h: H, angle: 90, stops: [['#000000', 0.72, 0], ['#000000', 0.2, 1]] });
-      out.push(T({ x: X0 - 6, y: 150, w: 600, h: 230, text: n, f: 'head', s: 210, wt: 800, c: '#FFFFFF', lh: 1, ls: -0.06, field: 'number' }));
+      out.push(T({ x: X0, y: 150, w: 600, h: 230, text: n, f: 'head', s: 210, wt: 800, c: '#FFFFFF', lh: 1, ls: -0.06, field: 'number' }));
       const a = G(0, 7);
       out.push(...kicker(ctx, a.x, 400, { w: a.w, c: '#FFFFFF', style: 'text' }));
       out.push(...title(ctx, a.x, 440, a.w, 140, { max: 56, min: 32, c: '#FFFFFF' }));
@@ -1926,6 +1931,134 @@
 
   // group order for gallery
   SF.layoutGroups = ['오프닝', '메시지', '텍스트', '그리드', '구조', '흐름', '데이터', '리서치', '인사이트', '전략', '스토리텔링', '이미지', '에디토리얼', '사람', '비즈니스', '디자인 시스템', '결과·검증', '클로징'];
+
+  /* =====================================================================
+     시그니처 표지·목차·간지 (2026-12-14)
+     - 짧은 강조 선 없이 크기·색면·여백으로 위계를 만듦
+     - 12단 그리드 경계에 맞추고, 큰 글자는 시각 보정 정렬(render.js opticalAlign)로 작은 글자와 같은 선에 섬
+     ===================================================================== */
+  const tint = (ctx, a) => SF.mix(ctx.c.bg, ctx.c.hi, ctx.c.darkBg ? a * 1.6 : a);
+  const rad = (ctx, r) => (ctx.mood.radius ? Math.max(r, ctx.mood.radius) : 0);
+  const yearOf = ctx => { const m = String((ctx.d.kicker || '') + ' ' + (ctx.d.meta || '')).match(/(19|20)\d{2}/); return m ? m[0] : ''; };
+  function chipsRow(ctx, parts, x, y, o = {}) {
+    const out = []; let cx = x; const s = 14, padX = 16, h = 34, r = rad(ctx, 17) ? 17 : 0, fam = ctx.fp.body;
+    parts.forEach(t => {
+      const w = Math.ceil(SF.measure(t, fam, s, 600)) + padX * 2;
+      if (cx + w > (o.max || X1)) return;
+      out.push(S({ k: r ? 'round' : 'rect', r, x: cx, y, w, h, fill: o.fill || tint(ctx, 0.1) }));
+      out.push(T({ x: cx, y, w, h, text: t, s, wt: 600, c: o.c || ctx.c.hi, al: 'center', va: 'middle', lh: 1, noOptical: true }));
+      cx += w + 8;
+    });
+    return out;
+  }
+
+  extend('cover', ['시그니처 · 대형 타이포', '시그니처 · 컬러 반면', '시그니처 · 카드'], (ctx, v) => {
+    const c = ctx.c, d = ctx.d, out = [], meta = metaParts(ctx);
+    if (v === 0) {
+      out.push(S({ k: 'ellipse', x: X1 - 300, y: -260, w: 720, h: 720, fill: tint(ctx, 0.09) }));
+      out.push(S({ k: 'ellipse', x: X1 - 120, y: 380, w: 260, h: 260, fill: tint(ctx, 0.16) }));
+      out.push(...kicker(ctx, X0, GTOP + 6, { w: G(0, 8).w, style: 'text' }));
+      out.push(...title(ctx, X0, 140, G(0, 11).w, 330, { max: 108, min: 56, va: 'bottom', lh: 1.04 }));
+      out.push(...para(ctx, X0, 492, G(0, 8).w, 64, 'subtitle', { s: 22 }));
+      out.push(...chipsRow(ctx, meta.length ? meta : [], X0, GBOT - 34, { max: G(0, 10).x + G(0, 10).w }));
+    } else if (v === 1) {
+      const px = gx(7) + GUT / 2, pc = onPanel(ctx), yr = yearOf(ctx);
+      out.push(S({ x: px, y: 0, w: W - px, h: H, fill: c.hi }));
+      out.push(...kicker(ctx, px + 48, GTOP + 6, { w: W - px - 96, c: pc.ink, style: 'text' }));
+      if (yr) out.push(T({ x: px + 48, y: GBOT - 200, w: W - px - 96, h: 200, text: yr, f: 'head', s: 170, wt: 800, c: SF.mix(c.hi, c.onHi, 0.22), al: 'right', va: 'bottom', lh: 1, ls: -0.05 }));
+      const a = G(0, 6);
+      out.push(...title(ctx, a.x, 150, a.w, 300, { max: 72, min: 40, va: 'bottom' }));
+      out.push(...para(ctx, a.x, 470, a.w, 80, 'subtitle', { s: 20 }));
+      meta.forEach((m, i) => out.push(T({ x: a.x, y: GBOT - 26 - (meta.length - 1 - i) * 26, w: a.w, h: 24, text: m, s: 15, wt: i === 0 ? 700 : 500, c: i === 0 ? c.ink : c.muted, lh: 1.4 })));
+    } else {
+      const r = rad(ctx, 28), m = 40;
+      out.push(S({ x: 0, y: 0, w: W, h: H, fill: tint(ctx, 0.08) }));
+      out.push(S({ k: r ? 'round' : 'rect', r, x: m, y: m, w: W - m * 2, h: H - m * 2, fill: c.darkBg ? SF.mix(c.bg, '#FFFFFF', 0.05) : '#FFFFFF' }));
+      out.push(S({ k: 'ellipse', x: X1 - 64, y: GTOP + 4, w: 22, h: 22, fill: c.hi }));
+      out.push(...kicker(ctx, X0 + 24, GTOP + 6, { w: G(0, 8).w, style: 'text' }));
+      out.push(...title(ctx, X0 + 24, 170, G(0, 10).w, 300, { max: 92, min: 48, va: 'bottom', lh: 1.04 }));
+      out.push(...para(ctx, X0 + 24, 488, G(0, 7).w, 70, 'subtitle', { s: 20 }));
+      out.push(...para(ctx, X1 - 24 - 420, GBOT - 40, 420, 26, 'meta', { s: 15, wt: 600, al: 'right', c: c.muted }));
+    }
+    return out;
+  });
+
+  extend('agenda', ['시그니처 · 번호 카드', '시그니처 · 컬러 패널 목록'], (ctx, v) => {
+    const c = ctx.c, out = [], { list, n } = items(ctx, 2, 8), r = rad(ctx, 16);
+    if (v === 0) {
+      const L0 = G(0, 4);
+      out.push(...kicker(ctx, L0.x, GTOP + 6, { w: L0.w, style: 'text' }));
+      out.push(...title(ctx, L0.x, GTOP + 44, L0.w, 200, { max: 72, min: 40 }));
+      out.push(T({ x: L0.x, y: GBOT - 30, w: L0.w, h: 26, text: `${n}개 파트`, s: 15, wt: 600, c: c.muted, lh: 1.4 }));
+      const R = G(5, 7), cols = n > 4 ? 2 : 1, rows = Math.ceil(n / cols), gap = 16;
+      const cw = (R.w - gap * (cols - 1)) / cols, ch = (GBOT - GTOP - gap * (rows - 1)) / rows;
+      list.forEach((it, i) => {
+        const x = R.x + (i % cols) * (cw + gap), y = GTOP + Math.floor(i / cols) * (ch + gap), hl = i === 0;
+        out.push(S({ k: r ? 'round' : 'rect', r, x, y, w: cw, h: ch, fill: hl ? c.hi : tint(ctx, 0.07) }));
+        const ink = hl ? c.onHi : c.ink, mu = hl ? SF.mix(c.onHi, c.hi, 0.28) : c.muted, ac = hl ? c.onHi : c.hi;
+        const ns = Math.min(44, ch * 0.42);
+        out.push(T({ x: x + 24, y: y + (ch - ns * 1.05) / 2, w: ns * 1.6, h: ns * 1.1, text: num(i), f: 'head', s: ns, wt: 800, c: ac, lh: 1, ls: -0.03 }));
+        const tx = x + 24 + ns * 1.6 + 8, tw = cw - (tx - x) - 20;
+        out.push(...title(ctx, tx, y + ch / 2 - (it.body ? 30 : 16), tw, 32, { field: `items.${i}.title`, max: 22, min: 15, c: ink, va: 'bottom' }));
+        if (it.body) out.push(...para(ctx, tx, y + ch / 2 + 4, tw, 26, `items.${i}.body`, { s: 14, c: mu }));
+      });
+    } else {
+      const pw = gx(4) - GUT / 2, pc = onPanel(ctx);
+      out.push(S({ x: 0, y: 0, w: pw, h: H, fill: c.hi }));
+      out.push(...kicker(ctx, X0, GTOP + 6, { w: pw - X0 - 32, c: pc.ink, style: 'text' }));
+      out.push(...title(ctx, X0, GBOT - 220, pw - X0 - 32, 220, { max: 76, min: 40, va: 'bottom', c: pc.ink }));
+      const R = G(5, 7), rh = Math.min(84, (GBOT - GTOP - 8 * (n - 1)) / n), top = GTOP + (GBOT - GTOP - (rh * n + 8 * (n - 1))) / 2;
+      list.forEach((it, i) => {
+        const y = top + i * (rh + 8);
+        if (i % 2 === 0) out.push(S({ k: r ? 'round' : 'rect', r: Math.min(r, 12), x: R.x - 16, y, w: R.w + 16, h: rh, fill: tint(ctx, 0.06) }));
+        out.push(T({ x: R.x, y, w: 72, h: rh, text: num(i), f: 'head', s: 30, wt: 800, c: c.hi, va: 'middle', lh: 1 }));
+        out.push(...title(ctx, R.x + 84, y, R.w * 0.5, rh, { field: `items.${i}.title`, max: 22, min: 15, va: 'middle' }));
+        out.push(...para(ctx, R.x + 84 + R.w * 0.5 + 12, y, R.w * 0.5 - 112, rh, `items.${i}.body`, { s: 14, va: 'middle' }));
+      });
+    }
+    return out;
+  });
+
+  extend('section', ['시그니처 · 진행 표시', '시그니처 · 풀 컬러', '시그니처 · 분할 번호'], (ctx, v) => {
+    const c = ctx.c, out = [], n = ctx.d.number || SF.pad2((ctx.secIdx || 0) + 1 || ctx.num), secs = ctx.secs || [], cur = ctx.secIdx || 0;
+    if (v === 0) {
+      out.push(...kicker(ctx, X0, GTOP + 6, { w: G(0, 6).w, style: 'text' }));
+      out.push(T({ x: X0, y: 130, w: G(0, 5).w, h: 260, text: n, f: 'head', s: 240, wt: 800, c: c.hi, lh: 1, ls: -0.06, field: 'number' }));
+      const a = G(5, 7);
+      out.push(...title(ctx, a.x, 150, a.w, 220, { max: 64, min: 36, va: 'bottom' }));
+      out.push(...para(ctx, a.x, 390, a.w, 70, 'body', { s: 19 }));
+      if (secs.length > 1) {
+        const k = Math.min(secs.length, 6), gap = 12, w = (CW - gap * (k - 1)) / k, y = GBOT - 64, start = Math.max(0, Math.min(cur - 2, secs.length - k));
+        for (let j = 0; j < k; j++) {
+          const si = start + j, on = si === cur, x = X0 + j * (w + gap);
+          out.push(S({ k: rad(ctx, 8) ? 'round' : 'rect', r: 8, x, y, w, h: 8, fill: on ? c.hi : tint(ctx, 0.14), keep: true }));
+          out.push(T({ x, y: y + 20, w, h: 40, text: `${SF.pad2(si + 1)}  ${secs[si] || ''}`, s: 13, wt: on ? 700 : 500, c: on ? c.ink : c.muted, lh: 1.35 }));
+        }
+      }
+    } else if (v === 1) {
+      const pc = onPanel(ctx);
+      out.push(S({ x: 0, y: 0, w: W, h: H, fill: c.hi }));
+      out.push(T({ x: X0, y: 40, w: CW, h: 660, text: n, f: 'head', s: 560, wt: 800, c: SF.mix(c.hi, c.onHi, 0.12), al: 'right', va: 'bottom', lh: 0.9, ls: -0.06 }));
+      out.push(...kicker(ctx, X0, GTOP + 6, { w: G(0, 6).w, c: pc.ink, style: 'text' }));
+      const a = G(0, 8);
+      out.push(...title(ctx, a.x, 260, a.w, 220, { max: 80, min: 44, va: 'bottom', c: pc.ink }));
+      out.push(...para(ctx, a.x, 500, G(0, 6).w, 80, 'body', { s: 20, c: pc.muted }));
+    } else {
+      const pw = W / 2;
+      out.push(S({ x: 0, y: 0, w: pw, h: H, fill: tint(ctx, 0.1) }));
+      out.push(T({ x: 0, y: 0, w: pw, h: H, text: n, f: 'head', s: 300, wt: 800, c: c.hi, al: 'center', va: 'middle', lh: 1, ls: -0.06, field: 'number' }));
+      const x = pw + 56, w = X1 - x;
+      out.push(...kicker(ctx, x, 230, { w, style: 'text' }));
+      out.push(...title(ctx, x, 270, w, 200, { max: 60, min: 34 }));
+      out.push(...para(ctx, x, 480, w, 80, 'body', { s: 19 }));
+      if (secs.length > 1) out.push(T({ x, y: GBOT - 26, w, h: 24, text: `${SF.pad2(cur + 1)} / ${SF.pad2(secs.length)}`, s: 14, wt: 700, c: c.muted, lh: 1.4 }));
+    }
+    return out;
+  });
+  // 자동 선택 때 고르는 구성: 새 시그니처 중심 + 기존 좋은 구성
+  L.cover.autoPick = [14, 15, 16, 0, 5, 6];
+  L.agenda.autoPick = [9, 10, 0, 3];
+  L.section.autoPick = [8, 9, 10, 0, 5];
 
   // helpers exported for the renderer
   SF.lx = { footer, X0, X1, CW };

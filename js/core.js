@@ -57,6 +57,16 @@
     mc.font = `${weight || 400} ${size}px ${family}`;
     return mc.measureText(text).width;
   };
+  // 글자의 실제 잉크 경계(100px 기준). 시각 보정 정렬에 씀: 큰 글자는 왼쪽 여백(사이드 베어링)이 커서 작은 글자와 같은 x에 두면 안쪽으로 들어가 보임
+  const inkCache = {};
+  SF.inkBox = function (ch, family, weight) {
+    const key = family + '|' + weight + '|' + ch;
+    if (inkCache[key]) return inkCache[key];
+    mc.font = `${weight || 400} 100px ${family}`;
+    const m = mc.measureText(ch), r = { l: m.actualBoundingBoxLeft || 0, r: m.actualBoundingBoxRight || 0, w: m.width };
+    if (document.fonts && document.fonts.status === 'loaded') inkCache[key] = r;
+    return r;
+  };
   // returns wrapped line count (approximates CSS word-break:keep-all + overflow-wrap:anywhere)
   SF.lines = function (text, family, size, weight, width, ls) {
     if (!text) return 0;

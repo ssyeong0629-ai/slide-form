@@ -37,7 +37,12 @@
     cobalt:   ['코발트', '#F7F9FC', '#0C1730', '#071233', '#FFFFFF', '#004AAD', '#FF5A36', '#A7C2EC'],
     inkViolet:['잉크 & 바이올렛', '#F6F3ED', '#231F29', '#211B2A', '#FAF6EF', '#6849AD', '#91829C', '#E9E0F2'],
     gallery:  ['갤러리 화이트', '#FAFAF7', '#1C1C1A', '#1C1C1A', '#F4F3EE', '#1C1C1A', '#A39E93', '#E8E6DF'],
-    emerald:  ['에메랄드 & 핑크', '#FAF6EF', '#1B4A26', '#163C20', '#FFF8EE', '#1B7A3E', '#D63580', '#E8D3B5']
+    emerald:  ['에메랄드 & 핑크', '#FAF6EF', '#1B4A26', '#163C20', '#FFF8EE', '#1B7A3E', '#D63580', '#E8D3B5'],
+    navySand: ['네이비 & 샌드', '#FBFAF7', '#13213A', '#101B30', '#F4F1EA', '#1F3A68', '#C8A86B', '#E7E1D4'],
+    aqua:     ['아쿠아 & 옐로', '#F7FBFC', '#0D2530', '#0A1E27', '#F2FAFC', '#0B8F9C', '#FFC93C', '#CDEFF2'],
+    cobaltNight:['코발트 나이트', '#F5F8FF', '#0A1633', '#060F26', '#EAF0FF', '#3D6BFF', '#22D3EE', '#C9D6FF'],
+    plum:     ['플럼 & 피치', '#FCF8F6', '#2B1630', '#24122A', '#FBF3F0', '#7A2E8E', '#FF9C7A', '#EFDDF2'],
+    graphite: ['그래파이트 & 라임', '#F6F7F5', '#1B1E1C', '#141615', '#EEF1EC', '#2F3A33', '#B7E34A', '#DCE2D8']
   };
   SF.palettes = {};
   for (const [id, a] of Object.entries(P)) {
@@ -90,6 +95,13 @@
     dawn:      { name: '새벽 그라데이션', desc: '피치·바이올렛 그라데이션·유리 카드', radius: 18, card: 'glass', kicker: 'pill', light: ['softLinear', 'aurora'], dark: ['softLinearDark', 'aurora'], brand: ['duo'], soft: ['softLinear', 'aurora'], decor: ['orbs', 'none'], cover: 'dark', section: 'brand', pair: ['peach', 'outfit'] },
     poster:    { name: '포스터', desc: '레몬·블랙 대비·두꺼운 헤드라인', radius: 0, card: 'fill', kicker: 'pill', light: ['solid', 'blockB'], dark: ['solid'], brand: ['solid', 'stripes'], soft: ['solid'], decor: ['bar', 'blocks', 'numeral'], cover: 'brand', section: 'dark', pair: ['lemon', 'impact'] },
     whitespace:{ name: '여백 에디토리얼', desc: '넓은 여백·가는 명조·헤어라인 (포트폴리오)', radius: 0, card: 'line', kicker: 'index', light: ['solid', 'grain'], dark: ['solid'], brand: ['solid'], soft: ['solid'], decor: ['none', 'rule'], cover: 'light', section: 'light', space: 0.84, tsz: 0.92, pair: ['gallery', 'serifLight'] },
+    consult:   { name: '컨설팅 네이비', desc: '네이비·샌드·흰 패널, 차분한 보고', safe: true, radius: 8, card: 'panel', kicker: 'plain', light: ['solid', 'softLinear'], dark: ['solid'], brand: ['solid'], soft: ['solid'], decor: ['none'], cover: 'dark', section: 'brand', pair: ['navySand', 'modern'] },
+    fresh:     { name: '프레시 스타트업', desc: '아쿠아·옐로·둥근 카드, 밝은 피치', radius: 20, card: 'fill', kicker: 'pill', light: ['solid', 'glowCorner', 'blobs'], dark: ['solid', 'glowCorner'], brand: ['solid'], soft: ['solid', 'blobs'], decor: ['none', 'circleBig'], cover: 'brand', section: 'soft', pair: ['aqua', 'outfit'] },
+    inkMono:   { name: '잉크 모노', desc: '흑백 고대비·그리드·모노 라벨', radius: 0, card: 'outline', kicker: 'mono', light: ['solid', 'grid'], dark: ['solid', 'gridDark'], brand: ['solid'], soft: ['solid'], decor: ['none', 'plus'], cover: 'dark', section: 'dark', pair: ['mono', 'grotesk'] },
+    warmPaper: { name: '따뜻한 종이', desc: '종이 질감·부드러운 명조·아치', radius: 12, card: 'fill', kicker: 'plain', light: ['grain', 'solid'], dark: ['solid', 'grain'], brand: ['solid'], soft: ['grain', 'solid'], decor: ['none', 'arch'], cover: 'soft', section: 'soft', pair: ['sand', 'soft'] },
+    dataNight: { name: '데이터 나이트', desc: '딥 블루·시안 글로우·숫자 강조', radius: 10, card: 'outline', kicker: 'mono', light: ['solid', 'dots'], dark: ['solid', 'glowCorner', 'gridDark'], brand: ['solid'], soft: ['solid'], decor: ['none', 'orbs'], cover: 'dark', section: 'dark', pair: ['cobaltNight', 'report'] },
+    plumPop:   { name: '플럼 팝', desc: '플럼·피치·둥근 블롭, 발랄한 브랜드', radius: 22, card: 'fill', kicker: 'pill', light: ['softLinear', 'solid', 'blobs'], dark: ['solid', 'aurora'], brand: ['solid'], soft: ['solid', 'softLinear'], decor: ['none', 'blobsShape'], cover: 'brand', section: 'brand', pair: ['plum', 'modern'] },
+    graphite:  { name: '그래파이트', desc: '짙은 회색·라임 포인트·단단한 그리드', safe: true, radius: 4, card: 'fill', kicker: 'text', light: ['solid'], dark: ['solid', 'softLinearDark'], brand: ['solid'], soft: ['solid'], decor: ['none', 'corner'], cover: 'dark', section: 'dark', pair: ['graphite', 'schibsted'] },
     atelier:   { name: '아틀리에', desc: '흰 여백·작은 산세리프·사진 중심', radius: 0, card: 'line', kicker: 'text', light: ['solid'], dark: ['solid'], brand: ['solid'], soft: ['solid'], decor: ['none', 'corner'], cover: 'light', section: 'dark', space: 0.86, tsz: 0.9, pair: ['mono', 'light'] }
   };
 
@@ -233,7 +245,7 @@
   };
 
   // 내 테마로 저장되는 덱 전체 규칙 (내용·장표별 설정은 제외)
-  SF.themeKeys = ['mood', 'palette', 'fonts', 'headFont', 'bodyFont', 'baseTone', 'density', 'tsz', 'titleStyle', 'kicker', 'card', 'radius', 'frame', 'show', 'decor', 'footer', 'footerText', 'rhythm', 'numbering', 'numPos', 'numFmt', 'srcPos', 'roles', 'bands'];
+  SF.themeKeys = ['mood', 'palette', 'fonts', 'headFont', 'bodyFont', 'baseTone', 'density', 'tsz', 'titleStyle', 'kicker', 'card', 'radius', 'frame', 'show', 'decor', 'footer', 'footerText', 'rhythm', 'numbering', 'numPos', 'numFmt', 'srcPos', 'roles', 'bands', 'accentLines'];
   SF.extractTheme = function (th, name) {
     const t = {};
     SF.themeKeys.forEach(k => { if (th[k] !== undefined) t[k] = JSON.parse(JSON.stringify(th[k])); });

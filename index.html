@@ -38,7 +38,7 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
 .sf-chart svg{display:block}
 .sf-table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 </style>
-<link rel="stylesheet" href="css/app.css?v=202612130244c">
+<link rel="stylesheet" href="css/app.css?v=202612131307c">
 </head>
 <body>
 <noscript><p style="padding:24px;font:16px/1.6 sans-serif">Slide Form은 자바스크립트가 켜져 있어야 동작합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</p></noscript>
@@ -50,28 +50,31 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
     <button id="btnUndo" class="ghost icon" title="실행 취소 (⌘Z)" aria-label="실행 취소">↶</button>
     <button id="btnRedo" class="ghost icon" title="다시 실행 (⇧⌘Z)" aria-label="다시 실행">↷</button>
     <button id="btnReview" class="ghost">제출 전 점검</button>
-    <button id="btnPresent" class="ghost">발표</button>
+    <button id="btnHelp" class="ghost" title="사용법">? 사용법</button><button id="btnPresent" class="ghost">발표</button>
     <div class="menu">
       <button id="btnExport" class="primary" aria-haspopup="true" aria-expanded="false">내보내기</button>
       <div class="pop" id="exportMenu" hidden>
-        <p class="ph">전체 총괄</p>
-        <button data-x="ovzip" class="feat"><b>전체 총괄 한 번에 (.zip)</b><span>모든 레이아웃·구성을 지금 테마로 · PPTX·웹 발표·PNG·SVG·디자인 MD·테마 파일</span></button>
-        <button data-x="ovopen"><b>총괄 덱으로 열어 보기</b><span>모든 구성을 빌더에서 넘겨 보고 테마를 고쳐 봄 · 실행 취소로 되돌림</span></button>
-        <hr><p class="ph">발표·공유</p>
-        <button data-x="pptx"><b>PowerPoint · Keynote (.pptx)</b><span>텍스트·도형·차트·표를 그대로 편집</span></button>
+        <p class="ph">자주 쓰는 것</p>
+        <button data-x="pptx" class="feat"><b>PowerPoint · Keynote (.pptx)</b><span>글자·도형·차트·표를 그대로 고칠 수 있는 파일</span></button>
         <button data-x="pdf"><b>PDF</b><span>인쇄 창에서 ‘PDF로 저장’</span></button>
-        <button data-x="png1"><b>이미지 · 지금 장표 (.png)</b><span>2560×1440 고해상도</span></button>
-        <button data-x="pngall"><b>이미지 · 전체 장표 (.zip)</b><span>장마다 PNG 한 장씩</span></button>
-        <button data-x="html"><b>웹 발표 파일 (.html)</b><span>브라우저에서 바로 발표</span></button>
-        <hr><p class="ph">디자인 넘기기 (AI · Figma)</p>
-        <button data-x="handoff"><b>디자인 넘기기 패키지 (.zip)</b><span>SVG·PNG·HTML·spec.json·tokens.json·디자인 MD·안내서 한 번에</span></button>
-        <button data-x="svg1"><b>SVG · 지금 장표</b><span>Figma에 끌어 놓으면 텍스트·벡터 레이어로 열림</span></button>
-        <button data-x="svgall"><b>SVG · 전체 장표 (.zip)</b><span>캔바·미리캔버스·일러스트레이터 업로드용</span></button>
-        <button data-x="code"><b>코드 (HTML·CSS + JSON)</b><span>요소마다 좌표·서체·색 포함, AI가 읽고 그대로 재현</span></button>
-        <button data-x="md"><b>디자인 MD (.md)</b><span>컬러·타이포·구성 요소·장표 목록 규칙서</span></button>
-        <hr><p class="ph">편집본</p>
-        <button data-x="json"><b>편집본 저장 (.json)</b><span>이미지 포함, 다시 열어 이어서 편집</span></button>
-        <button data-x="open"><b>편집본 열기</b><span>Slide Form JSON</span></button>
+        <button data-x="canva"><b>Canva로 보내기</b><span>PPTX를 받아 캔바에 올리는 순서 안내</span></button>
+        <button data-x="json"><b>편집본 저장 (.json)</b><span>나중에 이어서 고치거나 다른 기기로 옮길 때</span></button>
+        <button data-x="open"><b>편집본 열기</b><span>저장해 둔 .json 파일 불러오기</span></button>
+        <details class="more"><summary>더 보기 · 총괄·이미지·웹·Figma·AI</summary>
+          <p class="ph">전체 총괄</p>
+          <button data-x="ovzip"><b>전체 총괄 한 번에 (.zip)</b><span>모든 구성을 지금 테마로 · PPTX·웹 발표·PNG·SVG·디자인 MD·테마 파일</span></button>
+          <button data-x="ovopen"><b>총괄 덱으로 열어 보기</b><span>모든 구성을 넘겨 보며 테마 고치기 · 실행 취소로 되돌림</span></button>
+          <p class="ph">이미지·웹</p>
+          <button data-x="png1"><b>이미지 · 지금 장표 (.png)</b><span>2560×1440 고해상도</span></button>
+          <button data-x="pngall"><b>이미지 · 전체 장표 (.zip)</b><span>장마다 PNG 한 장씩</span></button>
+          <button data-x="html"><b>웹 발표 파일 (.html)</b><span>브라우저에서 바로 발표</span></button>
+          <p class="ph">디자인 넘기기 (AI · Figma)</p>
+          <button data-x="handoff"><b>디자인 넘기기 패키지 (.zip)</b><span>SVG·PNG·HTML·spec.json·tokens.json·디자인 MD·안내서</span></button>
+          <button data-x="svg1"><b>SVG · 지금 장표</b><span>Figma에 끌어 놓으면 텍스트·벡터 레이어로 열림</span></button>
+          <button data-x="svgall"><b>SVG · 전체 장표 (.zip)</b><span>캔바·미리캔버스·일러스트레이터 업로드용</span></button>
+          <button data-x="code"><b>코드 (HTML·CSS + JSON)</b><span>요소마다 좌표·서체·색 포함, AI가 그대로 재현</span></button>
+          <button data-x="md"><b>디자인 MD (.md)</b><span>컬러·타이포·구성 요소·장표 목록 규칙서</span></button>
+        </details>
       </div>
     </div>
     <input type="file" id="fileOpen" accept=".json,application/json" hidden>
@@ -81,7 +84,7 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
 
 <main class="app">
   <aside class="rail" aria-label="장표 목록">
-    <div class="rail-h"><span id="count">0장</span><button id="btnAdd" class="primary sm">+ 장표</button></div>
+    <div class="rail-h"><span id="count">0장</span><button id="btnFold" class="ghost sm" hidden>모두 접기</button><button id="btnAdd" class="primary sm">+ 장표</button></div>
     <ol id="thumbs" class="thumbs"></ol>
   </aside>
 
@@ -156,6 +159,35 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
   </div>
 </div>
 
+<div class="modal" id="mHelp" hidden role="dialog" aria-modal="true" aria-labelledby="mHelpT">
+  <div class="mbox">
+    <div class="mh"><h2 id="mHelpT">사용법 · 3단계면 끝나요</h2><button class="ghost icon" data-close aria-label="닫기">✕</button></div>
+    <ol class="steps">
+      <li><b>1. 시작하기 — 위쪽 ＋ 새로 만들기</b><span>전체 총괄(모든 구성), 예시 덱, 내 개요 중에서 골라요. 필요 없는 장표는 삭제하면 돼요.</span></li>
+      <li><b>2. 글 쓰기 — 오른쪽 ‘내용’ 탭</b><span>장표를 고르고 제목·본문을 고쳐요. 장표 위 글자를 두 번 눌러 바로 고쳐도 돼요.</span></li>
+      <li><b>3. 모양 정하기 — 오른쪽 ‘테마’ 탭</b><span>테마 하나를 누르면 모든 장표가 한 번에 바뀌어요. 색·서체를 직접 정하려면 ‘테마 만들기’, 한 장만 바꾸려면 ‘장표 세부’.</span></li>
+      <li><b>끝 — 위쪽 내보내기</b><span>PowerPoint, PDF, Canva로 보내기. 이어서 고치려면 ‘편집본 저장’.</span></li>
+    </ol>
+    <p class="mfoot">왼쪽 목록은 간지(섹션)마다 묶여 있어요. 머리글을 누르면 접고 펼쳐요. 작업 내용은 이 브라우저에만 저장돼요.</p>
+    <div class="row end"><a class="btn" href="guide.html" target="_blank" rel="noopener">자세한 사용 설명서 ↗</a><button class="primary" data-close>시작하기</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mCanva" hidden role="dialog" aria-modal="true" aria-labelledby="mCanvaT">
+  <div class="mbox">
+    <div class="mh"><h2 id="mCanvaT">Canva로 보내기</h2><button class="ghost icon" data-close aria-label="닫기">✕</button></div>
+    <p class="mdesc">지금 덱을 PowerPoint 파일로 받았어요. 캔바에 올리면 글자·도형·표가 따로 고칠 수 있는 요소로 열려요.</p>
+    <ol class="steps">
+      <li><b>내려받은 파일 확인</b><span id="canvaFile">덱이름.pptx</span></li>
+      <li><b>캔바 열기</b><span>아래 버튼으로 캔바를 열고 로그인해요.</span></li>
+      <li><b>올리기</b><span>캔바 홈 → <b>업로드</b>(또는 ‘가져오기’) → 받은 .pptx 파일을 끌어 놓아요.</span></li>
+      <li><b>서체 맞추기</b><span>캔바에 없는 서체는 비슷한 서체로 바뀔 수 있어요. 제목·본문을 <b id="canvaFonts">Pretendard</b>로 바꾸면 가장 비슷해요.</span></li>
+    </ol>
+    <p class="mfoot">한 장만 이미지처럼 쓰려면 내보내기 → SVG · 지금 장표를 캔바에 올려도 돼요. 이 빌더는 캔바 계정에 직접 접속하지 않아요(자동 업로드 없음).</p>
+    <div class="row end"><button id="canvaAgain">파일 다시 받기</button><a class="btn primary" href="https://www.canva.com/" target="_blank" rel="noopener">캔바 열기 ↗</a></div>
+  </div>
+</div>
+
 <div class="modal" id="mMD" hidden role="dialog" aria-modal="true" aria-labelledby="mMDT">
   <div class="mbox wide">
     <div class="mh"><h2 id="mMDT">디자인 MD</h2><button class="ghost icon" data-close aria-label="닫기">✕</button></div>
@@ -169,18 +201,18 @@ addEventListener('load',function(){setTimeout(function(){if(!window.__sfReady)sh
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="print" aria-hidden="true"></div>
 
-<script src="js/core.js?v=202612130244c"></script>
-<script src="js/themes.js?v=202612130244c"></script>
-<script src="js/bg.js?v=202612130244c"></script>
-<script src="js/icons.js?v=202612130244c"></script>
-<script src="js/layouts.js?v=202612130244c"></script>
-<script src="js/kit.js?v=202612130244c"></script>
-<script src="js/library.js?v=202612130244c"></script>
-<script src="js/render.js?v=202612130244c"></script>
-<script src="js/presets.js?v=202612130244c"></script>
-<script src="js/export.js?v=202612130244c"></script>
-<script src="js/handoff.js?v=202612130244c"></script>
-<script src="vendor/pptxgen.bundle.js?v=202612130244c"></script>
-<script src="js/app.js?v=202612130244c"></script>
+<script src="js/core.js?v=202612131307c"></script>
+<script src="js/themes.js?v=202612131307c"></script>
+<script src="js/bg.js?v=202612131307c"></script>
+<script src="js/icons.js?v=202612131307c"></script>
+<script src="js/layouts.js?v=202612131307c"></script>
+<script src="js/kit.js?v=202612131307c"></script>
+<script src="js/library.js?v=202612131307c"></script>
+<script src="js/render.js?v=202612131307c"></script>
+<script src="js/presets.js?v=202612131307c"></script>
+<script src="js/export.js?v=202612131307c"></script>
+<script src="js/handoff.js?v=202612131307c"></script>
+<script src="vendor/pptxgen.bundle.js?v=202612131307c"></script>
+<script src="js/app.js?v=202612131307c"></script>
 </body>
 </html>

@@ -43,6 +43,7 @@
         v = (seed % nv + k) % nv;
         for (let t = 0; t < nv && !okv(v); t++) v = (v + 1) % nv;
         if (prev && prev.layout === s.layout && prev.v === v && nv > 1 && okv((v + 1) % nv)) v = (v + 1) % nv;
+        if (lay.autoPick) { const P = lay.autoPick.filter(okv); if (P.length) { v = P[(seed % P.length + k) % P.length]; if (prev && prev.layout === s.layout && prev.v === v && P.length > 1) v = P[(P.indexOf(v) + 1) % P.length]; } }
       }
       let list = mood[tone] || mood.light;
       // 테마에서 '배경 띠·선'을 끄면 상단 룰·컬러 밴드·블록처럼 선이나 띠가 생기는 배경을 빼고 고름
@@ -138,15 +139,40 @@
     if (th.titleStyle === 'serif') Object.assign(fp, { head: "'Noto Serif KR'", hw: 700, track: -0.035, upper: false, pptHead: 'Noto Serif KR', sz: 0.94 });
     if (th.titleStyle === 'light') fp.hw = Math.min(fp.hw, 400);
     const dens = { low: 1.1, high: 0.88 }[th.density] || 1;
+    // 간지 진행 표시용: 덱 안의 간지 목록과 지금 간지의 순서
+    const secList = deck.slides.filter(x => x.layout === 'section'), secs = secList.map(x => (x.content && x.content.title) || ''), secIdx = secList.indexOf(s);
     const ts = (+s.ts || 1) * (+th.tsz || 1) * (mood.tsz || 1) * dens;
     return {
       c: SF.colors(r.palette, r.tone), theme: th, mood, fp, ts, noIcons: th.show && th.show.icons === false,
       d: SF.filterContent(contentOverride || s.content || {}, th, s.layout), v: r.v, k: (th.textScale || 1.3) * ts, kt: 1.15, seed: r.seed, num: i + 1, total: deck.slides.length,
-      noFooter: lay.noFooter || s.noFooter, layout: lay, res: r, slide: s
+      noFooter: lay.noFooter || s.noFooter, layout: lay, res: r, slide: s, secs, secIdx: secIdx < 0 ? 0 : secIdx
     };
   };
 
   /* Build every node for a slide: decor (behind) + layout + footer. */
+  SF.dataMarkLayouts = ['funnel', 'rank', 'share', 'change', 'target', 'scatter', 'radar', 'stakeholder', 'problem', 'mindmap'];
+  SF.isAccentMark = function (n) {
+    if (n.t !== 'shape' || n.keep || n.field || n.stroke || !n.fill || (n.k && n.k !== 'rect' && n.k !== 'round')) return false;
+    return (n.h >= 1 && n.h <= 6 && n.w >= 12 && n.w <= 120) || (n.w >= 3 && n.w <= 8 && n.h >= 24 && n.h <= 520);
+  };
+  /* 시각 보정 정렬: 글자 상자 대신 실제 잉크 경계를 기준선에 맞춤
+     - 왼쪽 정렬: 첫 글자의 왼쪽 여백만큼 당김(큰 숫자·제목이 작은 라벨과 같은 선에 서도록)
+     - 오른쪽 정렬: 마지막 글자의 오른쪽 여백과 자간 꼬리만큼 밂 */
+  SF.opticalAlign = function (n, fp) {
+    if (n.t !== 'text' || n.noOptical || !n.text || n.al === 'center' || n.al === 'justify') return n;
+    const txt = String(n.up ? String(n.text).toUpperCase() : n.text).trim(); if (!txt) return n;
+    const famN = n.f === 'head' ? fp.head : n.f === 'mono' ? SF.monoFont : fp.body, k = n.s / 100;
+    let dx = 0;
+    if (n.al === 'right') {
+      const lastLine = txt.split('\n').pop(), ch = [...lastLine].pop();
+      const b = SF.inkBox(ch, famN, n.wt); dx = (b.w - b.r) * k + (n.ls || 0) * n.s;
+    } else {
+      const ch = [...txt][0], b = SF.inkBox(ch, famN, n.wt); dx = b.l * k; // l<0: 잉크가 기준점보다 오른쪽에서 시작
+    }
+    dx = Math.max(-0.14 * n.s, Math.min(0.14 * n.s, dx));
+    if (Math.abs(dx) < 0.4) return n;
+    return n.al === 'right' ? Object.assign({}, n, { w: n.w + dx }) : Object.assign({}, n, { x: n.x + dx, w: n.w - dx });
+  };
   SF.buildSlide = function (deck, i, res, contentOverride) {
     const ctx = SF.ctxFor(deck, i, res, contentOverride), lay = ctx.layout, s = deck.slides[i];
     let nodes = [];
@@ -156,6 +182,10 @@
     // 키가 큰 제목 서체(명조·IBM Plex)를 따로 고른 경우 제목 글자를 조금 줄여 상자 안에 맞춤
     if (ctx.fp.sz && ctx.fp.sz < 1) nodes = nodes.map(n => n.t === 'text' && n.f === 'head' ? Object.assign({}, n, { s: n.s * ctx.fp.sz }) : n);
     nodes = titleStyle(nodes, ctx);
+    // 라벨·제목 옆 짧은 강조 선(가로·세로)은 기본으로 그리지 않음. 테마 만들기 › 보이는 요소 '강조 선'으로 켬
+    // 막대·축·연결선처럼 짧은 도형이 데이터인 레이아웃은 건드리지 않음
+    if (!ctx.theme.accentLines && !SF.dataMarkLayouts.includes(s.layout)) nodes = nodes.filter(n => !SF.isAccentMark(n));
+    nodes = nodes.map(n => SF.opticalAlign(n, ctx.fp));
     let deco = SF.decorNodes(ctx.res.decor, ctx);
     if (ctx.res.frame === 'panel') deco = deco.filter(n => n.t !== 'glow'); // glows would spill past the panel edge
     const foot = SF.lx.footer(ctx);

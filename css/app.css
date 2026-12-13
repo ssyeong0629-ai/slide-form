@@ -249,3 +249,22 @@ p.d.warn{color:#B42318;font-weight:600}
 .ntnow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0 14px}
 .ntnow p{margin:0;font-size:13px;color:var(--mut);flex:1 1 320px}.ntnow p b{color:var(--ink)}
 .pcard b small{font-size:11px;font-weight:700;color:#fff;background:#176971;border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:2px}
+/* 왼쪽 목록 섹션 나눔 */
+.thumbs li::before{counter-increment:none;content:attr(data-n)}
+.thumbs li:has(.sechd)::before{top:44px}
+.thumbs li.fold{display:none}
+.sechd{display:flex;align-items:center;gap:6px;width:calc(100% + 18px);margin:6px 0 8px -18px;padding:7px 8px;border:0;border-radius:8px;background:var(--bg);font-size:12px;text-align:left;color:var(--ink);min-height:0}
+.sechd:hover{background:var(--sel)}
+.sechd i{font-style:normal;color:var(--mut);width:10px}
+.sechd em{font-style:normal;font-weight:800;color:var(--acc)}
+.sechd b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sechd span{color:var(--mut);font-weight:600}
+.rail-h #btnFold{margin-left:auto;margin-right:6px}
+/* Canva 안내 */
+ol.steps{margin:6px 0 4px;padding-left:22px;display:grid;gap:10px;font-size:14px}
+ol.steps li>b{display:block}ol.steps li span{color:var(--mut);font-size:13px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px}
+a.btn.primary{background:var(--ink);color:#fff}
+.pop details.more{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.pop details.more summary{cursor:pointer;padding:9px 12px;font-size:13px;font-weight:700;color:var(--mut);list-style:none}
+.pop details.more summary::before{content:'▸ '}.pop details.more[open] summary::before{content:'▾ '}

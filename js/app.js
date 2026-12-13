@@ -103,7 +103,7 @@
     if (i < 0 || !dirty.has(li.dataset.id)) return;
     const r = li.getBoundingClientRect(); if (r.bottom < -300 || r.top > innerHeight + 300) return;
     dirty.delete(li.dataset.id);
-    const tb = li.firstElementChild; tb.innerHTML = SF.slideHTML(deck, i, res); scaleInto(tb);
+    const tb = li.querySelector('.tb'); tb.innerHTML = SF.slideHTML(deck, i, res); scaleInto(tb);
     const warns = SF.checkSlide(deck.slides[i], null).filter(x => x.lv === 'warn').length;
     let w = li.querySelector('.warn'); if (warns && !w) { w = document.createElement('i'); w.className = 'warn'; w.title = '확인할 항목이 있어요'; li.append(w); } else if (!warns && w) w.remove();
   }
@@ -111,7 +111,35 @@
     const ol = $('thumbs'), ids = deck.slides.map(s => s.id).join();
     if ([...ol.children].map(l => l.dataset.id).join() !== ids) return buildThumbs();
     [...ol.children].forEach((li, i) => { li.classList.toggle('on', i === cur); if (dirty.has(li.dataset.id)) paintThumb(li); });
+    syncSections();
   }
+  /* 왼쪽 목록 섹션 나눔: 간지 장표마다 머리글(번호·제목·장 수)을 달고 눌러서 접고 펼침 */
+  const folded = new Set();
+  function sectionGroups() {
+    let g = '__start'; return deck.slides.map(s => (s.layout === 'section' ? (g = s.id) : g));
+  }
+  function syncSections() {
+    const ol = $('thumbs'), lis = [...ol.children], grp = sectionGroups(), has = deck.slides.some(s => s.layout === 'section'), cnt = {};
+    grp.forEach(g => { cnt[g] = (cnt[g] || 0) + 1; });
+    let secN = 0;
+    lis.forEach((li, i) => {
+      const s = deck.slides[i], g = grp[i], head = has && (s.layout === 'section' || (i === 0 && g === '__start'));
+      li.dataset.n = i + 1;
+      let hd = li.querySelector('.sechd');
+      if (head) {
+        if (!hd) { hd = document.createElement('button'); hd.className = 'sechd'; hd.type = 'button'; li.prepend(hd); }
+        if (s.layout === 'section') secN++;
+        const name = s.layout === 'section' ? ((s.content && s.content.title) || '이름 없는 섹션') : '시작';
+        const no = s.layout === 'section' ? ((s.content && s.content.number) || SF.pad2(secN)) : '';
+        hd.innerHTML = `<i aria-hidden="true">${folded.has(g) ? '▸' : '▾'}</i>${no ? `<em>${esc(no)}</em>` : ''}<b>${esc(name)}</b><span>${cnt[g]}장</span>`;
+        hd.setAttribute('aria-expanded', String(!folded.has(g))); hd.title = folded.has(g) ? '이 섹션 펼치기' : '이 섹션 접기';
+        hd.onclick = e => { e.stopPropagation(); folded.has(g) ? folded.delete(g) : folded.add(g); syncSections(); };
+      } else if (hd) hd.remove();
+      li.classList.toggle('fold', folded.has(g) && !head && i !== cur);
+    });
+    const fb = $('btnFold'); if (fb) { fb.hidden = !has; const all = has && [...new Set(grp)].every(g => folded.has(g)); fb.textContent = all ? '모두 펼치기' : '모두 접기'; }
+  }
+  $('btnFold').onclick = () => { const gs = [...new Set(sectionGroups())], all = gs.every(g => folded.has(g)); gs.forEach(g => all ? folded.delete(g) : folded.add(g)); syncSections(); };
   function move(fromId, toId) {
     const a = deck.slides.findIndex(s => s.id === fromId), b = deck.slides.findIndex(s => s.id === toId);
     if (a < 0 || b < 0 || a === b) return;
@@ -512,7 +540,7 @@
     h += grid('frame', [...Object.entries(SF.frameKinds), ['mix', '스타일 따라 섞기']], th.frame || 'none', 3, '화면 틀', '기본은 틀 없음');
     h += rolePanel(th);
     const tg = (k, on, label) => `<button data-tg="${k}" aria-pressed="${on}">${label}</button>`;
-    h += `<div class="sec"><h3><i class="stepn">7</i>보이는 요소</h3><p class="d">끄면 모든 장표에서 숨겨요. 내용은 지워지지 않아요.</p><div class="chips">${tg('kicker', sh.kicker !== false, '라벨')}${tg('subtitle', sh.subtitle !== false, '부제·설명')}${tg('icons', sh.icons !== false, '아이콘')}${tg('bands', th.bands !== false, '배경 띠·선')}${tg('decor', !!th.decor, '장식 도형')}${tg('footer', !!th.footer, '푸터')}${tg('rhythm', th.rhythm !== false, '리듬 변주')}</div>
+    h += `<div class="sec"><h3><i class="stepn">7</i>보이는 요소</h3><p class="d">끄면 모든 장표에서 숨겨요. 내용은 지워지지 않아요.</p><div class="chips">${tg('kicker', sh.kicker !== false, '라벨')}${tg('subtitle', sh.subtitle !== false, '부제·설명')}${tg('icons', sh.icons !== false, '아이콘')}${tg('bands', th.bands !== false, '배경 띠·선')}${tg('accentLines', !!th.accentLines, '라벨·제목 옆 강조 선')}${tg('decor', !!th.decor, '장식 도형')}${tg('footer', !!th.footer, '푸터')}${tg('rhythm', th.rhythm !== false, '리듬 변주')}</div>
       <label>푸터 문구<input id="sFootTxt" value="${esc(th.footerText || '')}" placeholder="회사명 · 프로젝트명"></label></div>`;
     h += grid('numPos', Object.entries(SF.numPosKinds), th.numbering === false ? 'none' : (th.numPos || 'br'), 3, '<i class="stepn">8</i>페이지 번호 위치', '');
     h += `<div class="sec"><div class="lbl">번호 형식</div>${chips([['nn', '05'], ['total', `5 / ${deck.slides.length}`]], th.numFmt || 'nn', 'nf')}</div>`;
@@ -541,7 +569,7 @@
     p.querySelectorAll('[data-nf]').forEach(x => x.onclick = () => { snap(); th.numFmt = x.dataset.nf; changed(true); });
     p.querySelectorAll('[data-tg]').forEach(x => x.onclick = () => {
       snap(); const k = x.dataset.tg, on = x.getAttribute('aria-pressed') !== 'true';
-      if (k === 'decor') th.decor = on ? 1 : 0; else if (k === 'bands') th.bands = on; else if (k === 'footer') th.footer = on; else if (k === 'rhythm') th.rhythm = on;
+      if (k === 'decor') th.decor = on ? 1 : 0; else if (k === 'bands') th.bands = on; else if (k === 'accentLines') th.accentLines = on; else if (k === 'footer') th.footer = on; else if (k === 'rhythm') th.rhythm = on;
       else th.show = Object.assign({}, th.show, { [k]: on });
       changed(true);
     });
@@ -875,6 +903,9 @@ hello@slideform.kr`;
     toast(`총괄 ${deck.slides.length}장을 열었어요${keepTitle ? ' · 원래 덱은 실행 취소(⌘Z)로 돌아가요' : ''}`);
   }
   $('btnNew').onclick = openNew;
+  $('btnHelp').onclick = () => openM('mHelp');
+  // 처음 쓰는 사람에게 한 번만 사용법을 보여 줌
+  try { if (!localStorage.getItem('sf-help-seen')) { localStorage.setItem('sf-help-seen', '1'); setTimeout(() => openM('mHelp'), 600); } } catch (e) { }
   $('ntSave').onclick = () => exportAs('json');
   $('ntOpen').onclick = () => { closeM('mNew'); exportAs('open'); };
   document.querySelectorAll('[data-nt]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-nt]').forEach(x => x.setAttribute('aria-selected', x === b)); $('ntPreset').hidden = b.dataset.nt !== 'preset'; $('ntOutline').hidden = b.dataset.nt !== 'outline'; });
@@ -1015,6 +1046,12 @@ hello@slideform.kr`;
         download(r.name, r.blob); toast(`총괄 ${ov.slides.length}장을 한 파일(.zip)로 저장했어요`);
       }
       if (x === 'ovopen') openOverview();
+      if (x === 'canva') {
+        toast('Canva용 PPTX를 만드는 중…'); await SF.exportPPTX(deck, (i, n) => toast(`PPTX 만드는 중 ${i} / ${n}`));
+        const fp = SF.effectiveFonts(deck.theme);
+        $('canvaFile').textContent = fname() + '.pptx'; $('canvaFonts').textContent = [...new Set([fp.pptHead, fp.pptBody])].join(' · ');
+        $('canvaAgain').onclick = () => exportAs('pptx'); openM('mCanva');
+      }
       if (x === 'html') { download(fname() + '.html', SF.exportHTML(deck, slideCSS), 'text/html;charset=utf-8'); toast('웹 발표 파일을 저장했어요 · F 키로 전체 화면'); }
       if (x === 'pdf') {
         const pr = $('print'); pr.innerHTML = deck.slides.map((s, i) => SF.slideHTML(deck, i, res)).join('');
